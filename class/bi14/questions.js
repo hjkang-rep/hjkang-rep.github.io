@@ -122,7 +122,7 @@ window.QUESTIONS = [
     tab: "내 입지",
     type: "make",
     board: "place8",
-    title: "내 업종의 입지 제안(짝 검토 뒤 고친 판)",
+    title: "내 업종의 입지 제안(점검 뒤 고친 판)",
     help: "내작업/w14_place.sql의 [5], [6], [7] 결과와 내작업/w14_보고서.md의 입지 제안 칸으로 채움. 치킨전문점은 예로 풀었으므로 목록에 없음",
     fields: [
       { key: "industry", label: "1. 업종", kind: "select", source: "IND" },
@@ -132,7 +132,7 @@ window.QUESTIONS = [
       { key: "growth", label: "5. 그 상권의 증감률(%)", kind: "number", unit: "%", req: true, dec: 1, example: "예: 26.2", note: "[6]의 증감률. 줄었으면 앞에 - 를 붙임" },
       { key: "rank", label: "6. 매출 순위", kind: "number", unit: "위", req: true, integer: true, min: 1, example: "예: 12", note: "[6]의 순위" },
       { key: "para", label: "7. 입지 제안 문단(고친 판)", kind: "text", minLen: 60, maxLen: 500, example: "보고서의 입지 제안 칸" },
-      { key: "fix", label: "8. 짝 검토 뒤 고친 곳", kind: "name", minLen: 10, maxLen: 150, example: "한 줄. 고치지 않았으면 그 까닭" }
+      { key: "fix", label: "8. 점검 뒤 고친 곳", kind: "name", minLen: 10, maxLen: 150, example: "한 줄. 고치지 않았으면 그 까닭" }
     ]
   }
 ];

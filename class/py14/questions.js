@@ -132,7 +132,7 @@ window.QUESTIONS = [
     type: "make",
     board: "py8",
     title: "내 업종의 n1_numbers.py 숫자와 요약의 발견 문장, AI 기록",
-    help: "내작업/w14_n1.py의 5줄 INDUSTRY를 내작업/w14_report.py 13줄과 같은 업종으로 바꿔 실행한 출력과, 바꿔 읽고 고친 내작업/w14_요약.md에서 옮김. 의약품 제조업은 예이므로 내가 고른 업종으로 냄",
+    help: "내작업/w14_n1.py의 5줄 INDUSTRY를 내작업/w14_report.py 13줄과 같은 업종으로 바꿔 실행한 출력과, 점검하고 고친 내작업/w14_요약.md에서 옮김. 의약품 제조업은 예이므로 내가 고른 업종으로 냄",
     defaults: ["의약품 제조업"],
     fields: [
       { key: "industry", label: "업종", kind: "select", source: "IND", filter: true, note: "회사 수가 0인 은행 및 저축기관, 보험업, 재 보험업과, 한 해 합계가 튀는 기타 정보 서비스업, 음·식료품 및 담배 도매업, 기타 식품 제조업은 목록에 없음" },
