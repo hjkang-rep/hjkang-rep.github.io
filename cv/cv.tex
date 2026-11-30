@@ -22,12 +22,14 @@
 
 \hypersetup{colorlinks=false, pdfborder={0 0 0},
             pdftitle={Hojun Kang -- Curriculum Vitae}, pdfauthor={Hojun Kang}}
+\urlstyle{same}
 
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \linespread{1.0}
 \frenchspacing
 \raggedbottom
+\setlength{\emergencystretch}{3em}  % 긴 DOI 링크가 오른쪽 여백을 넘지 않게
 
 % ---- 꼬리말 ------------------------------------------------------------
 \pagestyle{fancy}
@@ -74,6 +76,10 @@
   \par\hangindent=1.4em\hangafter=1
   #1\par\vspace{0.34em}%
 }
+
+% \doi{10.xxxx/yyy} — APA 형식 DOI. 누르면 출판사 페이지로 이동한다.
+%  접두어는 한 덩어리로 두고, 줄바꿈은 DOI 본문 안의 / . 에서만 일어나게 한다.
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\mbox{\nolinkurl{https://doi.org/}}\nolinkurl{#1}}}
 
 % \me{...}     — 본인 이름 강조
 \newcommand{\me}[1]{\textbf{#1}}

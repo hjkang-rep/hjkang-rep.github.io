@@ -95,11 +95,6 @@ forthcoming:
     index: SCIE
     role: first
     # Accepted 2026-11-23 (Notion Accept DB: SCAM-Walk2Attn)
-  - title: "The Paradox of Regulation: Why Does Housing Supply Fail to Respond to Price Signals?"
-    authors: [Hokyun Byun, Sang-Gun Lee, Hojun Kang]
-    venue: Journal of Real Estate Research
-    index: SSCI
-    role: corresponding
 
 # ------------------------------------------------------------
 # 게재 논문. 새 논문이 억셉되면 여기 맨 위에 추가하세요.
@@ -119,6 +114,17 @@ publications:
     summary: >-
       Parity with the strongest tabular learner, with the graph's value residing in
       relation-level explanation of accounting-risk contagion.
+  - title: "Macroprudential Mortgage Policy and the Regional Housing Valuation Gap: Evidence from Korea"
+    authors: [Hokyun Byun, Yangho Shin, Sang-Gun Lee, Hojun Kang]
+    venue: Journal of Real Estate Research
+    publisher: Taylor & Francis
+    index: SSCI
+    year: 2026
+    role: corresponding
+    doi: 10.1080/08965803.2026.2760126
+    summary: >-
+      Valuation compression outside the capital region but no anchored response in Seoul,
+      widening the regional gap.
   - title: "Frozen Markets, Falling Prices: Illiquidity and Bounded Price Discovery in U.S. Neighborhood Housing Markets"
     authors: [Hojun Kang, Sang-Gun Lee]
     venue: The Journal of Real Estate Finance and Economics
@@ -245,14 +251,15 @@ publications:
     summary: >-
       Identifies limits to information incorporation and crypto-specific market inefficiencies
       under the efficient-market hypothesis.
-  - title: "A Comparative Study on ICT Industries over South Korea, the US, and Japan Using Industry Relations Table"
+  - title: "A Comparative Study on ICT Industries over South Korea, the US, and Japan Using Interindustry Relations Table"
     authors: [Hojun Kang, Sang-Gun Lee, Soo-Yong Park, Hong-hee Lee]
-    venue: The Korean Academy of Business History
-    publisher: ""
+    venue: The Review of Business History
+    publisher: Korean Academy of Business History
     index: KCI
     year: 2019
     pages: 34(2), 89–107
     role: first
+    doi: 10.22629/kabh.2019.34.2.005
     summary: ""
   - title: "An Analysis on Customers' Perception of Korean Food in the US Using Text Mining"
     authors: [Hojun Kang, Byeonghwa Park]

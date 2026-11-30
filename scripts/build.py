@@ -57,6 +57,20 @@ def end_punct(title: str) -> str:
     return "" if title.rstrip().endswith(("?", "!", ".")) else "."
 
 
+def doi_bare(doi) -> str:
+    """'https://doi.org/10.1/x' 나 'doi:10.1/x' 를 '10.1/x' 로 정리한다."""
+    doi = clean(doi)
+    for prefix in ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "doi:"):
+        if doi.lower().startswith(prefix):
+            doi = doi[len(prefix):]
+    return doi
+
+
+def doi_url(doi) -> str:
+    bare = doi_bare(doi)
+    return f"https://doi.org/{bare}" if bare else ""
+
+
 # --------------------------------------------------------------------------- #
 # APA 저자 표기
 # --------------------------------------------------------------------------- #
@@ -193,6 +207,7 @@ def working_papers(rows: list[dict], cfg: dict) -> dict[str, list[dict]]:
         buckets["forthcoming"].append(dict(
             project="", title=clean(f["title"]), journal=clean(f.get("venue", "")),
             authors=list(f["authors"]), year="", summary=clean(f.get("summary", "")),
+            doi=doi_bare(f.get("doi", "")),
             order=10**6 - i, round=0, status="Forthcoming", cls="b-accept"))
 
     featured = cfg.get("featured_under_review") or []
@@ -209,13 +224,18 @@ def working_papers(rows: list[dict], cfg: dict) -> dict[str, list[dict]]:
 # --------------------------------------------------------------------------- #
 # Markdown (website)
 # --------------------------------------------------------------------------- #
-def md_apa(authors, year, title, source, status, cls, overrides, summary="") -> str:
+def md_doi(doi) -> str:
+    url = doi_url(doi)
+    return f" [{url}]({url}){{.doi}}" if url else ""
+
+
+def md_apa(authors, year, title, source, status, cls, overrides, summary="", doi="") -> str:
     def mark(name, rendered):
         return f"[{rendered}]{{.me}}" if name == ME else rendered
     a = apa_author_list(authors, overrides, mark)
     yr = f" ({year})." if year else ("" if a.endswith(".") else ".")
     out = ["::: {.pub}",
-           f"[{a}{yr} {title}{end_punct(title)}]{{.apa}} {source}"]
+           f"[{a}{yr} {title}{end_punct(title)}]{{.apa}} {source}{md_doi(doi)}"]
     if status:
         out.append(f"[{status}]{{.badge-status .{cls}}}")
     if summary:
@@ -230,14 +250,16 @@ def write_publications_md(cfg: dict, forthcoming: list[dict]) -> str:
     for p in forthcoming:
         src = f"*{p['journal']}*." if p["journal"] else ""
         parts.append(md_apa(p["authors"], "in press", p["title"], src,
-                            "Forthcoming", "b-accept", ov, p.get("summary", "")))
+                            "Forthcoming", "b-accept", ov, p.get("summary", ""),
+                            p.get("doi", "")))
     for p in cfg["publications"]:
         src = f"*{p['venue']}*"
         if p.get("pages"):
             src += f", {p['pages']}"
         src += "."
         parts.append(md_apa(p["authors"], p.get("year"), p["title"], src,
-                            p["index"], "b-q1", ov, clean(p.get("summary", ""))))
+                            p["index"], "b-q1", ov, clean(p.get("summary", "")),
+                            p.get("doi", "")))
     if cfg.get("books"):
         parts.append("\n### Books\n")
         for b in cfg["books"]:
@@ -271,14 +293,14 @@ def write_conferences_md(cfg: dict) -> str:
         a = apa_author_list(c["authors"], ov, mark)
         parts.append("::: {.pub}\n"
                      f"[{a} ({c['date']}). {c['title']}]{{.apa}} "
-                     f"[{c['venue']}, {c['location']}.]{{.venue}}\n:::\n")
+                     f"[{c['venue']}, {c['location']}.]{{.venue}}{md_doi(c.get('doi', ''))}\n:::\n")
     return "\n".join(parts)
 
 
 # --------------------------------------------------------------------------- #
 # LaTeX
 # --------------------------------------------------------------------------- #
-def tex_apa(authors, year, title, source, status, overrides) -> str:
+def tex_apa(authors, year, title, source, status, overrides, doi="") -> str:
     def mark(name, rendered):
         return rf"\me{{{tex_escape(rendered)}}}" if name == ME else tex_escape(rendered)
     a = apa_author_list(authors, overrides, mark, amp=r"\&")
@@ -287,6 +309,9 @@ def tex_apa(authors, year, title, source, status, overrides) -> str:
     body = f"{a}{yr} {tex_escape(title)}{end_punct(title)}"
     if source:
         body += f" {source}"
+    if doi_bare(doi):
+        # \doi 는 cv.tex 에 정의: https://doi.org/... 를 링크로 출력한다
+        body += rf" \doi{{{doi_bare(doi)}}}"
     if status:
         macro = "statusok" if status in ("Accepted", "Forthcoming") else "status"
         body += rf" \{macro}{{{tex_escape(status)}}}"
@@ -323,14 +348,16 @@ def write_cv_tex(cfg: dict, buckets: dict) -> str:
         L.append(r"\subsection{Forthcoming}")
         for p in buckets["forthcoming"]:
             src = rf"\emph{{{tex_escape(p['journal'])}}}." if p["journal"] else ""
-            L.append(tex_apa(p["authors"], "in press", p["title"], src, "Accepted", ov))
+            L.append(tex_apa(p["authors"], "in press", p["title"], src, "Accepted", ov,
+                             p.get("doi", "")))
     L.append(r"\subsection{Refereed journal articles}")
     for p in cfg["publications"]:
         src = rf"\emph{{{tex_escape(p['venue'])}}}"
         if p.get("pages"):
             src += ", " + tex_escape(p["pages"])
         src += "."
-        L.append(tex_apa(p["authors"], p.get("year"), p["title"], src, p["index"], ov))
+        L.append(tex_apa(p["authors"], p.get("year"), p["title"], src, p["index"], ov,
+                         p.get("doi", "")))
     if cfg.get("books"):
         L.append(r"\subsection{Books}")
         for b in cfg["books"]:
@@ -354,7 +381,7 @@ def write_cv_tex(cfg: dict, buckets: dict) -> str:
     L.append(r"\section{Conference Presentations}")
     for c in cfg["conferences"]:
         src = tex_escape(f"{c['venue']}, {c['location']}.")
-        L.append(tex_apa(c["authors"], c["date"], c["title"], src, "", ov))
+        L.append(tex_apa(c["authors"], c["date"], c["title"], src, "", ov, c.get("doi", "")))
     L.append("")
 
     L.append(r"\section{Funded Projects}")
@@ -378,10 +405,12 @@ def write_bib(cfg: dict) -> str:
         return f"{first}{p.get('year', 'nd')}{word}"
     out = []
     for p in cfg["publications"]:
+        doi = doi_bare(p.get("doi", ""))
         out.append("@article{%s,\n  author  = {%s},\n  title   = {{%s}},\n"
-                   "  journal = {%s},\n  year    = {%s},\n  note    = {%s}\n}\n"
+                   "  journal = {%s},\n  year    = {%s},\n%s  note    = {%s}\n}\n"
                    % (key(p), " and ".join(p["authors"]), p["title"],
-                      p["venue"], p.get("year", ""), p["index"]))
+                      p["venue"], p.get("year", ""),
+                      f"  doi     = {{{doi}}},\n" if doi else "", p["index"]))
     for b in cfg.get("books", []):
         out.append("@book{%s,\n  author    = {%s},\n  title     = {{%s}},\n"
                    "  publisher = {%s},\n  year      = {%s}\n}\n"
