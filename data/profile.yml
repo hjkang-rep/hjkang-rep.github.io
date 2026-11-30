@@ -89,6 +89,12 @@ appointments:
 # 권호·DOI가 나오면 이 항목을 지우고 아래 publications 맨 위로 옮기세요.
 # ------------------------------------------------------------
 forthcoming:
+  - title: "Event-Native Encoding for Ethereum Scam Detection under Varying Feature Availability"
+    authors: [Hojun Kang, Soon Goo Hong, Sang-Gun Lee]
+    venue: The Journal of Supercomputing
+    index: SCIE
+    role: first
+    # Accepted 2026-11-23 (Notion Accept DB: SCAM-Walk2Attn)
   - title: "The Paradox of Regulation: Why Does Housing Supply Fail to Respond to Price Signals?"
     authors: [Hokyun Byun, Sang-Gun Lee, Hojun Kang]
     venue: Journal of Real Estate Research
@@ -335,13 +341,13 @@ conferences:
 projects:
   - title: High-Impact AI Impact Assessment Project
     funder: Software Policy & Research Institute (SPRI)
-    period: Apr 2026 – Present
+    period: Apr 2026 – Aug 2026
   - title: MSIT-based AI Trend Monitoring
     funder: Software Policy & Research Institute (SPRI)
-    period: Apr 2025 – Present
+    period: Apr 2025 – Aug 2026
   - title: Survey on the Status of the AI Industry
     funder: Software Policy & Research Institute (SPRI)
-    period: Apr 2025 – Present
+    period: Apr 2025 – Aug 2026
   - title: Research on Improving the AI Industry Classification System
     funder: Software Policy & Research Institute (SPRI)
     period: Apr 2025 – Mar 2026
@@ -372,7 +378,7 @@ projects:
   - title: Central Bank Digital Currency (CBDC) and Tax Administration Research
     funder: Korea Institute of Public Finance (KIPF)
     period: Sep 2021 – Jan 2022
-  - title: Digital New Deal — Busan City
+  - title: "Digital New Deal: Busan City"
     funder: Office of National Assembly Member Byeong-su Seo
     period: Oct 2020 – Dec 2020
 
@@ -426,10 +432,9 @@ published_projects:
   - BTC-ETF            # FRL 2026
 
 featured_under_review:
-  - CBDC-Freeze        # Journal of Finance
-  - Vote Market        # The Review of Financial Studies
-  - MISQ-Vote          # Management Science
-  - GEN-AI             # Information Systems Research
+  - CBDC-Freeze
+  - Vote Market
+  - GEN-AI
 
 notion_overrides:
   SCAM-HMGCN:                       # 1

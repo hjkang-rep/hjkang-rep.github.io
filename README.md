@@ -20,7 +20,8 @@ Notion 논문프로세스 ─┘                     └▶ cv/_generated.tex �
 | `Accept` | Publications → Forthcoming (초록 태그) |
 | `Under Review` / `Submit`, 라운드 0 | Manuscript submitted for publication |
 | `Under Review`, 직전 결정 Major/Minor + 라운드 ≥ 1 | Resubmitted after major/minor revision (round N) |
-| `Major` / `Minor` | Major/Minor revision invited (round N) |
+| `리비전 중` + 결정 Major/Minor | Major/Minor revision |
+| `Major` / `Minor` (예전 표기) | Major/Minor revision |
 | `Reject` / `Withdrawn` | 출력하지 않음 |
 | 미투고 + 작성완료/데이터분석완료 | Work in progress (목표 저널 비공개) |
 

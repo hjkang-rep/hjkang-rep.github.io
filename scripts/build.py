@@ -121,12 +121,20 @@ def status_of(row: dict) -> tuple[str, str, str]:
     decision = row.get("에디터 결정 상태")
     rnd = int(row.get("라운드") or 0)
 
+    # 결정 → (리비전 진행 중 문구, 재투고 후 문구)
+    revise = {"Major": ("Major revision", "Resubmitted after major revision"),
+              "Minor": ("Minor revision", "Resubmitted after minor revision"),
+              "Reject & Resubmit": ("Reject and resubmit", "Resubmitted after reject and resubmit")}
+
     if process in ("Under Review", "Submit"):
         # 라운드가 있고 직전 결정이 있으면 리비전 후 재투고 상태다
-        if rnd and decision in ("Major", "Minor"):
-            return ("revision", f"Resubmitted after {decision.lower()} revision", "b-rev")
+        if rnd and decision in revise:
+            return ("revision", revise[decision][1], "b-rev")
         return ("under_review", "", "b-under")
-    if process in ("Major", "Minor"):
+    # paper-tracker 는 Major/Minor 결정을 프로세스=리비전 중 + 에디터 결정 상태로 기록한다
+    if process == "리비전 중":
+        return ("revision", revise.get(decision or "", ("Revision invited", ""))[0], "b-rev")
+    if process in ("Major", "Minor"):  # 예전 표기
         return ("revision", f"{process} revision", "b-rev")
     return ("", "", "")
 

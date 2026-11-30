@@ -1,4 +1,9 @@
 ::: {.pub}
+[[Kang, H.]{.me}, Hong, S. G., & Lee, S.-G. (in press). Event-Native Encoding for Ethereum Scam Detection under Varying Feature Availability.]{.apa} *The Journal of Supercomputing*.
+[Forthcoming]{.badge-status .b-accept}
+:::
+
+::: {.pub}
 [Byun, H., Lee, S.-G., & [Kang, H.]{.me} (in press). The Paradox of Regulation: Why Does Housing Supply Fail to Respond to Price Signals?]{.apa} *Journal of Real Estate Research*.
 [Forthcoming]{.badge-status .b-accept}
 :::
