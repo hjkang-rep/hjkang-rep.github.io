@@ -499,19 +499,20 @@
     return h + "</div></div>";
   };
 
-  // 문항 8: 내 요약의 숫자. 같은 데이터로 n1_numbers.py 를 그 업종으로 실행한 값(Code.gs ANSWER_DATA.answers["8"])과 견줌
-  //   회사 수 · 적자 수는 같은 정수, 합계는 소수 한 자리가 같으면 맞음. 흔한 실수는 따로 셈
+  // 문항 8: 내 report2 실행 결과. 같은 데이터로 report2.py 의 summary(업종)과 similar(업종 이름의 앞 두 글자)를 부른 값
+  //   (Code.gs ANSWER_DATA.answers["8"])과 견줌. 이름 수 · 회사 수는 같은 정수, 중앙값 · 비율은 소수 한 자리가 같으면 맞음
   var PY8_FIELDS = [
-    { key: "same", label: "두 해 모두 있는 회사 수", cats: ["맞음", "0곳(dtype 빠짐?)", "2025년 전체 회사 수", "다름"] },
-    { key: "sameTotal", label: "그 회사들의 2025년 합계", cats: ["맞음", "0.0(dtype 빠짐?)", "2025년 전체 합계", "다름"] },
-    { key: "loss", label: "2025년 적자 회사 수", cats: ["맞음", "2021년 적자 수", "다름"] }
+    { key: "cand", label: "앞 두 글자만 넣었을 때 나온 이름 수", cats: ["맞음", "다름"] },
+    { key: "n", label: "회사 수", cats: ["맞음", "다름"] },
+    { key: "median", label: "영업이익률 중앙값", cats: ["맞음", "적자 비율과 바꿔 적음", "다름"] },
+    { key: "loss", label: "적자 회사 비율", cats: ["맞음", "중앙값과 바꿔 적음", "다름"] }
   ];
   function py8Judge(o, a, tol) {
-    var out = {};
-    out.same = o.same === a.same ? "맞음" : (o.same === 0 && a.same > 0) ? "0곳(dtype 빠짐?)" : (o.same === a.n25 && a.n25 !== a.same) ? "2025년 전체 회사 수" : "다름";
-    out.sameTotal = near(o.sameTotal, a.sameTotal, tol) ? "맞음" : (near(o.sameTotal, 0, tol) && a.sameTotal > tol) ? "0.0(dtype 빠짐?)" :
-      (near(o.sameTotal, a.total25, tol) && !near(a.total25, a.sameTotal, tol)) ? "2025년 전체 합계" : "다름";
-    out.loss = o.loss === a.loss ? "맞음" : (o.loss === a.loss21 && a.loss21 !== a.loss) ? "2021년 적자 수" : "다름";
+    var out = {}, same = near(a.median, a.loss, tol);
+    out.cand = o.cand === a.cand ? "맞음" : "다름";
+    out.n = o.n === a.n ? "맞음" : "다름";
+    out.median = near(o.median, a.median, tol) ? "맞음" : (!same && near(o.median, a.loss, tol)) ? "적자 비율과 바꿔 적음" : "다름";
+    out.loss = near(o.loss, a.loss, tol) ? "맞음" : (!same && near(o.loss, a.median, tol)) ? "중앙값과 바꿔 적음" : "다름";
     return out;
   }
 
@@ -526,28 +527,15 @@
       all += full;
     });
     var h = '<div class="two"><div>' + typesHtml(j, 8) + defaultsLine(d, rows) + "</div>";
-    h += '<div><h3>n1_numbers.py 출력과 맞는지<small>제출 ' + tot + "명 · 그 업종으로 실행한 값과 견줌</small></h3>";
+    h += '<div><h3>report2.py 실행 결과와 맞는지<small>제출 ' + tot + "명 · 그 업종으로 실행한 값과 견줌</small></h3>";
     if (!ok) h += '<div class="empty">정답 자료를 받지 못해 판정할 수 없습니다</div>';
     else {
       h += '<div class="judge">';
       PY8_FIELDS.forEach(function (f) { h += judgeRow(f.label, f.key, f.cats, cnt); });
       h += "</div>";
-      h += '<div class="bigline">세 칸 모두 맞음 <b data-stat="all8" data-n="' + all + '">' + all + "</b> / " + tot + '명 <span class="hint">발견 문장과 AI 기록은 아래 문장 보기</span></div>';
+      h += '<div class="bigline">네 칸 모두 맞음 <b data-stat="all8" data-n="' + all + '">' + all + "</b> / " + tot + "명</div>";
     }
     return h + "</div></div>";
-  };
-
-  SENT.py8 = {
-    col: "finding", per: 3,
-    countLabel: function (pool) {
-      var dg = pool.filter(function (o) { return /[0-9]/.test(o.finding); }).length;
-      return "발견 문장 " + pool.length + "개 · 숫자가 들어간 문장 " + dg + "개 · 세 개씩 무작위";
-    },
-    card: function (o) {
-      var dg = /[0-9]/.test(o.finding);
-      return '<div class="sent"><div class="t">' + esc(o.industry) + '<span class="tag2' + (dg ? "" : " warn") + '">' + (dg ? "숫자 있음" : "숫자 없음") + "</span></div>" + esc(o.finding) +
-        '<div class="fl">AI 기록의 고친 것: ' + esc(o.aiFix) + "</div></div>";
-    }
   };
 
   function selectQ(q) {

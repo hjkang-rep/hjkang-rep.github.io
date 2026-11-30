@@ -1,5 +1,5 @@
 // 사이트 문항 1~8. 학생 화면(index.html)과 교수 화면(board.html)이 함께 씀. 문항 글과 보기는 여기서만 고침.
-// 월요일(11-30) 덱 week14-1-trend 가 문항 1~4, 수요일(12-02) 덱 week14-2-summary 가 문항 5~8.
+// 월요일(11-30) 덱 week14-1-trend 가 문항 1~4, 수요일(12-02) 덱 week14-2-program 이 문항 5~8.
 // 문항 글 · 보기의 원문: 같은 폴더의 q_mon.md, q_wed.md
 //
 // 보기 순서: options 배열 순서가 곧 화면의 (가)(나)(다)(라) 순서.
@@ -84,63 +84,66 @@ window.QUESTIONS = [
   },
   {
     q: 5,
-    tab: "함수 로직",
+    tab: "입력과 빈칸",
     type: "choice",
-    layout: "text1",
-    title: "report.py의 함수 trend(44~63줄)의 입력, 처리, 출력을 모두 맞게 쓴 문장은?",
-    help: "보기마다 입력, 처리(어느 해, 무엇을 계산), 출력(무엇이 어떤 모양으로)을 코드와 맞춰 봄. 한 곳이라도 틀리거나 빠지면 답이 아님",
+    layout: "text",
+    title: "i1_input.py를 실행해 맨 앞에 빈칸 하나를 넣고 \" 의약품 제조업\"을 입력하면 14줄과 15줄의 출력은?",
+    help: "input은 친 글자를 빈칸까지 그대로 문자열로 돌려줌. 13줄의 ==는 표의 업종 이름과 글자가 모두 같은 행만 남김. 실행하지 말고 골라서 낸 뒤 실행함",
+    codeStart: 11,
+    code: "industry = input(\"업종 이름: \")\nprint(\"받은 글자: [\" + industry + \"]\", len(industry), \"글자\")\nmine = ok[ok[\"업종\"] == industry]\nprint(\"회사 수:\", len(mine))\nprint(\"영업이익률 중앙값:\", round(mine[\"영업이익률\"].median(), 1))",
     options: [
-      { id: "K7", label: "업종 이름 하나 -> 2025년 시트에서 그 업종의 회사 수, 매출액 합계, 영업이익률 중앙값을 구함 -> 1행 4열 표" },
-      { id: "D3", label: "업종 이름 하나 -> 2021년부터 2025년까지 시트를 한 장씩 읽어 해마다 그 업종의 회사 수, 매출액 합계(조 원), 영업이익률 중앙값을 구함 -> 한 해가 한 행인 5행 4열 표" },
-      { id: "R5", label: "업종 이름 하나 -> 2021년부터 2025년까지 그 업종의 회사 수, 매출액 평균, 영업이익률 평균을 구함 -> 꺾은선 그림 파일" },
-      { id: "W8", label: "counts, totals, medians 리스트를 만들고 for year in YEARS로 반복하며 append한 뒤 pd.DataFrame을 return함" }
+      { id: "A6", label: "회사 수: 105 / 영업이익률 중앙값: 3.7" },
+      { id: "L3", label: "회사 수: 0 / 영업이익률 중앙값: nan" },
+      { id: "U9", label: "13줄에서 KeyError로 멈춤" },
+      { id: "G7", label: "회사 수: 0 / 영업이익률 중앙값: 0.0" }
     ]
   },
   {
     q: 6,
-    tab: "분모",
+    tab: "두 가지 in",
     type: "choice",
-    layout: "text",
-    title: "의료용품 및 기타 의약 관련제품 제조업의 영업적자 회사 비율은 2021년 46.2%(26곳 중), 2025년 44.8%(29곳 중)이다. 적자 회사 수는 어떻게 바뀌었나?",
-    help: "적자 회사 수 = 분모 × 비율 ÷ 100. 휴대폰 계산기를 써도 됨",
+    layout: "text1",
+    title: "i2_check.py를 실행해 \"의약\"을 입력하면 터미널에 나오는 것은?",
+    help: "23줄 industry in names는 리스트 안에 똑같은 글자가 있는지, 17줄 word in name은 글자 안에 이 글자가 들어 있는지 봄. 실행하지 말고 골라서 낸 뒤 실행함",
+    codeStart: 13,
+    code: "def similar(word):\n    \"\"\"글자 word가 들어간 업종 이름을 리스트로 돌려줌\"\"\"\n    found = []\n    for name in names:\n        if word in name:\n            found.append(name)\n    return found\n\n\nindustry = input(\"업종 이름: \").strip()\nif industry in names:\n    mine = ok[ok[\"업종\"] == industry]\n    print(industry, \"회사 수:\", len(mine))\nelse:\n    print(\"목록에 없는 이름:\", industry)\n    print(\"이 글자가 들어간 업종:\", similar(industry))",
     options: [
-      { id: "B4", label: "14곳에서 12곳으로 줄었음" },
-      { id: "Q6", label: "12곳에서 13곳으로 늘었음" },
-      { id: "J2", label: "12곳 그대로" },
-      { id: "X5", label: "46곳에서 45곳으로 줄었음" }
+      { id: "E2", label: "의약 회사 수: 0" },
+      { id: "R8", label: "목록에 없는 이름: 의약 / 이 글자가 들어간 업종: []" },
+      { id: "V4", label: "목록에 없는 이름: 의약 / 이 글자가 들어간 업종: ['기초 의약물질 제조업', '의료용품 및 기타 의약 관련제품 제조업', '의약품 제조업']" },
+      { id: "K9", label: "의약품 제조업 회사 수: 105" }
     ]
   },
   {
     q: 7,
-    tab: "AI 코드",
+    tab: "빈 리스트 위치",
     type: "choice",
     layout: "text",
-    title: "week14/v1_ai_same.py를 실행하면 터미널의 두 줄(2021년에도 있던 회사 수, 그 회사들의 2025년 매출액 합계)은?",
-    help: "세 줄 가운데 9줄만 dtype이 없음. 16줄 same = mine[mine[\"종목코드\"].isin(ok21[\"종목코드\"])]은 isin으로 종목코드를 맞춤. 실행하지 말고 골라서 낸 뒤 실행함",
-    codeStart: 7,
-    code: "info = pd.read_excel(FILE, sheet_name=\"회사정보\", dtype={\"종목코드\": str})\ndf25 = pd.read_excel(FILE, sheet_name=\"2025\", dtype={\"종목코드\": str})\ndf21 = pd.read_excel(FILE, sheet_name=\"2021\")",
+    title: "i3_many.py에서 28줄 rows = []를 29줄 for 아래로 옮겨 4칸 들여쓰면, 31줄 출력과 표는?",
+    help: "아래가 옮긴 뒤의 코드. 반복문 안의 줄은 바퀴마다 실행됨. 실행하지 말고 골라서 낸 뒤 실행함",
+    codeStart: 27,
+    code: "my_list = [\"의약품 제조업\", \"반도체 제조업\", \"자동차 신품 부품 제조업\"]\nfor industry in my_list:\n    rows = []\n    rows.append(summary(industry))\nprint(\"모은 표의 개수:\", len(rows))\ntable = pd.concat(rows, ignore_index=True)",
     options: [
-      { id: "M3", label: "93곳, 31.1조 원" },
-      { id: "T8", label: "0곳, 0.0조 원" },
-      { id: "F6", label: "오류로 멈춤(ValueError)" },
-      { id: "H1", label: "105곳, 33.9조 원" }
+      { id: "S5", label: "모은 표의 개수: 3, 표는 세 업종 세 행" },
+      { id: "H3", label: "모은 표의 개수: 1, 표는 자동차 신품 부품 제조업 한 행" },
+      { id: "C8", label: "모은 표의 개수: 1, 표는 의약품 제조업 한 행" },
+      { id: "P1", label: "32줄 concat에서 오류로 멈춤" }
     ]
   },
   {
     q: 8,
-    tab: "내 요약",
+    tab: "내 report2",
     type: "make",
     board: "py8",
-    title: "내 업종의 n1_numbers.py 숫자와 요약의 발견 문장, AI 기록",
-    help: "내작업/w14_n1.py의 5줄 INDUSTRY를 내작업/w14_report.py 13줄과 같은 업종으로 바꿔 실행한 출력과, 점검하고 고친 내작업/w14_요약.md에서 옮김. 의약품 제조업은 예이므로 내가 고른 업종으로 냄",
+    title: "내 w14_report2.py의 실행 결과",
+    help: "내작업/w14_report2.py를 두 번 실행함. 첫 번째는 내 업종 이름의 앞 두 글자만 입력해 \"  -\"로 나온 줄의 수를 셈. 두 번째는 업종 이름 전체를 입력해 터미널 첫 표(요약)의 숫자를 옮김. 의약품 제조업은 예이므로 내가 고른 업종으로 냄",
     defaults: ["의약품 제조업"],
     fields: [
       { key: "industry", label: "업종", kind: "select", source: "IND", filter: true, note: "회사 수가 0인 은행 및 저축기관, 보험업, 재 보험업과, 한 해 합계가 튀는 기타 정보 서비스업, 음·식료품 및 담배 도매업, 기타 식품 제조업은 목록에 없음" },
-      { key: "same", label: "두 해 모두 있는 회사 수", kind: "number", integer: true, unit: "곳", req: true, min: 0, max: 400, example: "예: 93", note: "n1 출력 [1] 셋째 줄" },
-      { key: "sameTotal", label: "그 회사들의 2025년 매출액 합계(조 원)", kind: "number", unit: "조 원", req: true, dec: 1, min: 0, max: 10000, example: "예: 31.1", note: "같은 줄 화살표 오른쪽" },
-      { key: "loss", label: "2025년 적자 회사 수", kind: "number", integer: true, unit: "곳", req: true, min: 0, max: 400, example: "예: 28", note: "n1 출력 [3] 둘째 줄" },
-      { key: "finding", label: "발견 문장", kind: "text", minLen: 20, maxLen: 300, example: "요약의 발견 하나를 숫자와 뜻을 이어 한 문장으로" },
-      { key: "aiFix", label: "AI 기록의 고친 것", kind: "text", minLen: 5, maxLen: 200, example: "요약 32줄 그대로(고칠 것이 없었으면 \"없음\"과 맞춰 본 숫자)" }
+      { key: "cand", label: "앞 두 글자만 넣었을 때 나온 이름 수", kind: "number", integer: true, unit: "개", req: true, min: 0, max: 200, example: "예: 의약 → 3", note: "\"  -\"로 시작하는 줄의 수" },
+      { key: "n", label: "회사 수", kind: "number", integer: true, unit: "곳", req: true, min: 0, max: 400, example: "예: 105", note: "요약 표" },
+      { key: "median", label: "영업이익률 중앙값(%)", kind: "number", unit: "%", req: true, dec: 1, min: -100000, max: 100000, example: "예: 3.7", note: "요약 표" },
+      { key: "loss", label: "적자 회사 비율(%)", kind: "number", unit: "%", req: true, dec: 1, min: 0, max: 100, example: "예: 26.7", note: "요약 표" }
     ]
   }
 ];
