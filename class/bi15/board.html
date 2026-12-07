@@ -528,6 +528,59 @@
     return h + "</div></div>";
   };
 
+  // 문항 7 · 8 (수요일, 기말고사 복습 쌍둥이 11 · 12): 실행한 뒤의 숫자 두 칸
+  //   칸 이름 · 단위는 questions.js 의 fields, 정답 값 · 허용 오차 · 흔한 잘못은 Code.gs ANSWER_DATA.key[문항].fields (공개 파일에 두지 않음)
+  //   결과 보이기 = 칸마다 많이 낸 값, 정답 표시 = 칸마다 정답(맞은 인원) · 흔한 잘못 · 그 밖, 두 칸 모두 맞음 인원
+  function bi15Hist(rows, key) {   // [[값, 인원], ...] 많은 순, 같으면 작은 값 먼저
+    var h = {};
+    rows.forEach(function (o) { var v = o[key]; if (typeof v !== "number") return; var k = String(v); h[k] = (h[k] || 0) + 1; });
+    return Object.keys(h).map(function (k) { return [Number(k), h[k]]; }).sort(function (a, b) { return b[1] - a[1] || a[0] - b[0]; });
+  }
+  function bi15In(x, vs, tol) { return vs.some(function (v) { return near(x, v, tol); }); }
+
+  MAKE.bi15two = function (d, j) {
+    var rows = rowsOf(j), tot = rows.length, k = KEY[d.q];
+    var cols = d.fields.filter(function (f) { return f.kind === "number"; });
+    var rev = !!B.reveal[d.q] && answersState === "ok" && !!(k && k.fields);
+    var h = '<div class="two">', all = 0;
+    if (rev) rows.forEach(function (o) {
+      if (cols.every(function (c) { var f = k.fields[c.key]; return f && near(o[c.key], f.v, f.tol || 0); })) all++;
+    });
+    cols.forEach(function (c) {
+      var vals = bi15Hist(rows, c.key), unit = esc(c.unit || "");
+      h += '<div class="col"><h3>' + esc(c.label) + "<small>" + (rev ? "정답 · 흔한 잘못 · 그 밖" : "많이 낸 값") + "</small></h3>";
+      if (!vals.length) { h += '<div class="empty">아직 제출이 없습니다</div></div>'; return; }
+      h += '<div class="bars compact tri">';
+      if (!rev) {
+        var top = vals.slice(0, 5), rest = vals.slice(5).reduce(function (s, v) { return s + v[1]; }, 0);
+        var mx = Math.max.apply(null, top.map(function (v) { return v[1]; }).concat([rest]));
+        top.forEach(function (v) { h += barRow('<span class="mono">' + fmt(v[0]) + "</span> " + unit, "", v[1], tot, mx, "", "", c.key + ":v:" + v[0]); });
+        if (rest) h += barRow("그 밖 " + (vals.length - 5) + "가지", "", rest, tot, mx, "dim", "", c.key + ":v:rest");
+        h += "</div></div>";
+        return;
+      }
+      var f = k.fields[c.key] || {}, tol = f.tol || 0, miss = f.miss || [], okN = 0, other = [], otherN = 0;
+      var missN = miss.map(function () { return 0; });
+      vals.forEach(function (v) {
+        if (near(v[0], f.v, tol)) { okN += v[1]; return; }
+        for (var i = 0; i < miss.length; i++) if (bi15In(v[0], miss[i].v, tol)) { missN[i] += v[1]; return; }
+        other.push(v); otherN += v[1];
+      });
+      var mx2 = Math.max.apply(null, [okN, otherN].concat(missN));
+      h += barRow('<span class="mono">' + fmt(f.v) + "</span> " + unit, f.note ? '<small class="note">' + rich(f.note) + "</small>" : "", okN, tot, mx2, "ok", "정답", c.key + ":ok");
+      miss.forEach(function (m, i) {
+        h += barRow('<span class="mono">' + m.v.map(fmt).join(" · ") + "</span> " + esc(m.label), m.note ? '<small class="note">' + rich(m.note) + "</small>" : "", missN[i], tot, mx2, "mis", "", c.key + ":miss" + i);
+      });
+      h += barRow("그 밖", "", otherN, tot, mx2, "dim", "", c.key + ":other");
+      h += "</div>";
+      if (other.length) h += '<div class="others">그 밖의 값: ' + other.slice(0, 8).map(function (v) { return fmt(v[0]) + " (" + v[1] + "명)"; }).join(" · ") + (other.length > 8 ? " …" : "") + "</div>";
+      h += "</div>";
+    });
+    h += "</div>";
+    if (rev) h += '<div class="bigline">두 칸 모두 맞음 <b data-stat="all2" data-n="' + all + '">' + all + "</b> / " + tot + "명</div>";
+    return h;
+  };
+
   function selectQ(q) {
     if (!qdef(q) || q === B.q) return;
     B.q = q; render();

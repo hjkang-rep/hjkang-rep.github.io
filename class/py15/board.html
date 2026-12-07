@@ -100,6 +100,8 @@
   .bars.compact.tri .lab small.note { font-size: 16px; color: var(--gray); margin-top: 2px; }
   .three .others { font-size: 17px; margin-top: 8px; }
   @media (max-width: 1250px) { .three { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+  .three.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1250px) { .three.two { grid-template-columns: minmax(0, 1fr); } }
   .qsel button.prep { border-style: dashed; }
 
   .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; }
@@ -530,6 +532,80 @@
     h += "</div>";
     if (rev) h += '<div class="bigline">세 칸 모두 맞음 <b data-stat="all" data-n="' + all + '">' + all + "</b> / " + tot + "명</div>";
     return h;
+  };
+
+  // 문항 7: w15_r2.py 의 숫자 두 칸. 화면은 문항 4와 같은 방식(문항 4 코드는 그대로 두고 따로 씀)
+  //   결과 보이기 = 칸마다 많이 낸 값, 정답 표시 = 칸마다 정답 · 흔한 잘못 · 그 밖, 두 칸 모두 맞음 인원
+  //   정답 값과 흔한 잘못 값은 Code.gs ANSWER_DATA.key["7"].fields 에서 받음 (공개 파일에 두지 않음)
+  var PY15Q7_COLS = [
+    { key: "n", label: "(1) 남은 업종 수", unit: "개" },
+    { key: "total", label: "(2) 남은 업종의 회사 수 합계", unit: "곳" }
+  ];
+  function colsHtml(d, j, cols, allText) {
+    var rows = rowsOf(j), tot = rows.length, k = KEY[d.q];
+    var rev = !!B.reveal[d.q] && answersState === "ok" && !!(k && k.fields);
+    var h = '<div class="three' + (cols.length === 2 ? " two" : "") + '">', all = 0;
+    if (rev) rows.forEach(function (o) {
+      if (cols.every(function (c) { return near(o[c.key], k.fields[c.key].v, k.tol); })) all++;
+    });
+    cols.forEach(function (c) {
+      var vals = histOf(rows, c.key), unit = esc(c.unit);
+      h += '<div class="col"><h3>' + esc(c.label) + "<small>" + (rev ? "정답 · 흔한 잘못 · 그 밖" : "많이 낸 값") + "</small></h3>";
+      if (!vals.length) { h += '<div class="empty">아직 제출이 없습니다</div></div>'; return; }
+      h += '<div class="bars compact tri">';
+      if (!rev) {
+        var top = vals.slice(0, 5), rest = vals.slice(5).reduce(function (s, v) { return s + v[1]; }, 0);
+        var mx = Math.max.apply(null, top.map(function (v) { return v[1]; }).concat([rest]));
+        top.forEach(function (v) { h += barRow('<span class="mono">' + fmt(v[0]) + "</span> " + unit, "", v[1], tot, mx, "", "", c.key + ":v:" + v[0]); });
+        if (rest) h += barRow("그 밖 " + (vals.length - 5) + "가지", "", rest, tot, mx, "dim", "", c.key + ":v:rest");
+        h += "</div></div>";
+        return;
+      }
+      var f = k.fields[c.key], miss = f.miss || [], okN = 0, other = [], otherN = 0;
+      var missN = miss.map(function () { return 0; });
+      vals.forEach(function (v) {
+        if (near(v[0], f.v, k.tol)) { okN += v[1]; return; }
+        for (var i = 0; i < miss.length; i++) if (inList(v[0], miss[i].v, k.tol)) { missN[i] += v[1]; return; }
+        other.push(v); otherN += v[1];
+      });
+      var mx2 = Math.max.apply(null, [okN, otherN].concat(missN));
+      h += barRow('<span class="mono">' + fmt(f.v) + "</span> " + unit, f.note ? '<small class="note">' + esc(f.note) + "</small>" : "", okN, tot, mx2, "ok", "정답", c.key + ":ok");
+      miss.forEach(function (m, i) {
+        h += barRow('<span class="mono">' + m.v.map(fmt).join(" · ") + "</span> " + esc(m.label), m.note ? '<small class="note">' + esc(m.note) + "</small>" : "", missN[i], tot, mx2, "mis", "", c.key + ":miss" + i);
+      });
+      h += barRow("그 밖", "", otherN, tot, mx2, "dim", "", c.key + ":other");
+      h += "</div>";
+      if (other.length) h += '<div class="others">그 밖의 값: ' + other.slice(0, 8).map(function (v) { return fmt(v[0]) + " (" + v[1] + "명)"; }).join(" · ") + (other.length > 8 ? " …" : "") + "</div>";
+      h += "</div>";
+    });
+    h += "</div>";
+    if (rev) h += '<div class="bigline">' + esc(allText) + ' <b data-stat="all" data-n="' + all + '">' + all + "</b> / " + tot + "명</div>";
+    return h;
+  }
+  MAKE.py15q7 = function (d, j) { return colsHtml(d, j, PY15Q7_COLS, "두 칸 모두 맞음"); };
+
+  // 문항 8: w15_r4.py 의 맞은 경우 수(0~4). 0부터 4까지 값 순서로 막대 다섯 개
+  //   정답 표시 = 정답 값 막대 초록, 흔한 잘못 값 막대 주황, 나머지 회색. 값은 Code.gs ANSWER_DATA.key["8"].fields.right 에서 받음
+  MAKE.py15q8 = function (d, j) {
+    var rows = rowsOf(j), tot = rows.length, k = KEY[d.q];
+    var f = k && k.fields && k.fields.right;
+    var rev = !!B.reveal[d.q] && answersState === "ok" && !!f;
+    if (!tot) return '<div class="empty">아직 제출이 없습니다</div>';
+    var cnt = [0, 0, 0, 0, 0];
+    rows.forEach(function (o) { var v = o.right; if (typeof v === "number" && v >= 0 && v <= 4 && Math.floor(v) === v) cnt[v]++; });
+    var mx = Math.max.apply(null, cnt);
+    var h = '<div class="bars compact">';
+    for (var v = 0; v <= 4; v++) {
+      var cls = "", badge = "", sub = "", label = '<span class="mono">' + v + " / 4</span>";
+      if (rev) {
+        var miss = (f.miss || []).filter(function (m) { return inList(v, m.v, 0); })[0];
+        if (near(v, f.v, 0)) { cls = "ok"; badge = "정답"; sub = f.note ? '<small class="note">' + esc(f.note) + "</small>" : ""; }
+        else if (miss) { cls = "mis"; label += " " + esc(miss.label); sub = miss.note ? '<small class="note">' + esc(miss.note) + "</small>" : ""; }
+        else cls = "dim";
+      }
+      h += barRow(label, sub, cnt[v], tot, mx, cls, badge, "right:" + v);
+    }
+    return h + "</div>";
   };
 
   function selectQ(q) {
