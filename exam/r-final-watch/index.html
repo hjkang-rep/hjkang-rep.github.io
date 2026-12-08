@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>R 기말 감독</title>
+<style>
+:root{--ink:#1f242b;--sub:#5b6570;--line:#e3e5e8;--bg:#f6f5f4;--brand:#6F263D;--ok:#1f6f43;--okbg:#e3f3ea;--warn:#8a5a00;--warnbg:#fff3d6;--bad:#a32020;--badbg:#ffe1e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px 8px;padding-top:max(10px,env(safe-area-inset-top))}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ttl{font-weight:700;color:var(--brand);font-size:15px}
+.clock{font-variant-numeric:tabular-nums;font-size:15px;color:var(--sub)}
+.left{font-variant-numeric:tabular-nums;font-size:30px;font-weight:800;letter-spacing:.5px;margin-top:2px}
+.left.amber{color:var(--warn)}.left.red{color:var(--bad)}
+.sync{font-size:12px;color:var(--sub);display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+.sync.bad{color:var(--bad);font-weight:700}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;color:var(--ink)}
+button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:10px 12px 4px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 8px}
+.chip b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.chip span{font-size:12px;color:var(--sub)}
+.chip.ok b{color:var(--ok)}.chip.warn b{color:var(--warn)}.chip.bad b{color:var(--bad)}
+.bar{display:flex;gap:6px;padding:6px 12px}
+main{padding:4px 12px 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.card.flag{border-left:5px solid var(--warn)}.card.hot{border-left:5px solid var(--bad)}
+.card.done{opacity:.85}.card.test{opacity:.45}
+.r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.who{font-weight:700;font-size:16px}.who small{font-weight:400;color:var(--sub);margin-left:6px;font-size:14px}
+.badge{font-size:13px;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.b-final{background:var(--okbg);color:var(--ok)}.b-draft{background:#e8eef7;color:#24456e}.b-none{background:var(--badbg);color:var(--bad)}
+.r2{font-size:13px;color:var(--sub);margin-top:4px}
+.r3{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{font-size:13px;border-radius:6px;padding:2px 7px;background:var(--bg);color:var(--sub)}
+.tag.warn{background:var(--warnbg);color:var(--warn);font-weight:700}.tag.bad{background:var(--badbg);color:var(--bad);font-weight:700}
+.msg{padding:30px 16px;text-align:center;color:var(--sub)}
+.note{font-size:12px;color:var(--sub);padding:0 14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><div class="ttl">R 기말 감독</div><div class="clock" id="clock">--:--:--</div></div>
+  <div class="left" id="left">--:--</div>
+  <div class="sync" id="sync"><span id="synctxt">불러오는 중</span><button id="reload">새로 고침</button></div>
+</header>
+<div class="sum" id="sum"></div>
+<div class="bar"><button id="s-att" class="on">주의 순</button><button id="s-id">학번 순</button><button id="s-open">미제출만</button></div>
+<main id="list"><div class="msg">불러오는 중</div></main>
+<div class="note">20초마다 새로 받음. 학생 페이지는 약 1분 30초마다 저장하므로 이탈은 1~2분 늦게 보일 수 있음.</div>
+<script>
+const API = "https://script.google.com/macros/s/AKfycbxep_NTALAHgBs8XhptIETzH_tJL25AFg77xJN_8bf2ul3Acpz3LY8Olek9PqwWAAEI/exec";
+const KEY = "rfinal-watch";
+let tok = (location.hash || "").replace(/^#/, "");
+if (tok) { try { sessionStorage.setItem(KEY, tok); } catch (e) {} history.replaceState(null, "", location.pathname); }
+else { try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {} }
+
+let offset = 0, startMs = 0, endMs = 0, staleMin = 6, rows = [], lastOk = 0, sortMode = "att", onlyOpen = false, busy = false;
+const $ = id => document.getElementById(id);
+const now = () => Date.now() + offset;
+const pad = n => String(n).padStart(2, "0");
+const kst = ms => { const d = new Date(ms + 9 * 3600000); return pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds()); };
+const hm = ms => kst(ms).slice(0, 5);
+const mmss = ms => { ms = Math.max(0, ms); const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ":" + pad(m) : m) + ":" + pad(s % 60); };
+const dur = s => s >= 60 ? Math.floor(s / 60) + "분 " + (s % 60) + "초" : s + "초";
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function live() { const n = now(); return startMs && n >= startMs && n <= endMs + 120000; }
+function info(s) {
+  const n = now();
+  const st = s.finalMs ? "final" : s.t ? "draft" : "none";
+  const mins = s.t ? Math.floor((n - s.t) / 60000) : null;
+  const stale = st === "draft" && live() && mins > staleMin;
+  const tab = s.tab || 0, away = s.away || 0, paste = s.paste || 0;
+  const hot = paste > 0 || away >= 60 || stale;
+  const flag = hot || tab > 0 || (st === "none" && live());
+  const score = (stale ? 1e6 : 0) + paste * 1e5 + away * 10 + tab * 100 + (st === "none" && live() ? 50 : 0);
+  return { st, mins, stale, tab, away, paste, hot, flag, score };
+}
+
+function render() {
+  const real = rows.filter(s => !s.test);
+  let nf = 0, nd = 0, nn = 0, nl = 0, np = 0, ns = 0;
+  real.forEach(s => { const i = info(s); if (i.st === "final") nf++; else if (i.st === "draft") nd++; else nn++; if (i.tab) nl++; if (i.paste) np++; if (i.stale) ns++; });
+  $("sum").innerHTML =
+    `<div class="chip ok"><b>${nf}/${real.length}</b><span>최종 제출</span></div>` +
+    `<div class="chip"><b>${nd}</b><span>작성 중</span></div>` +
+    `<div class="chip ${nn && live() ? "bad" : ""}"><b>${nn}</b><span>저장 없음</span></div>` +
+    `<div class="chip ${nl ? "warn" : ""}"><b>${nl}</b><span>탭 이탈 있음</span></div>` +
+    `<div class="chip ${np ? "bad" : ""}"><b>${np}</b><span>붙여넣기 시도</span></div>` +
+    `<div class="chip ${ns ? "bad" : ""}"><b>${ns}</b><span>${staleMin}분 넘게 저장 없음</span></div>`;
+  let list = rows.map(s => ({ s, i: info(s) }));
+  if (onlyOpen) list = list.filter(x => x.i.st !== "final");
+  list.sort((a, b) => {
+    if (a.s.test !== b.s.test) return a.s.test ? 1 : -1;
+    if (sortMode === "att") {
+      const fa = a.i.st === "final" ? 1 : 0, fb = b.i.st === "final" ? 1 : 0;
+      if (fa !== fb) return fa - fb;
+      if (b.i.score !== a.i.score) return b.i.score - a.i.score;
+    }
+    return a.s.sid < b.s.sid ? -1 : a.s.sid > b.s.sid ? 1 : 0;
+  });
+  if (!list.length) { $("list").innerHTML = '<div class="msg">표시할 학생 없음</div>'; return; }
+  $("list").innerHTML = list.map(({ s, i }) => {
+    const badge = i.st === "final" ? `<span class="badge b-final">최종 ${kst(s.finalMs)}</span>`
+      : i.st === "draft" ? `<span class="badge b-draft">작성 중</span>` : `<span class="badge b-none">저장 없음</span>`;
+    const r2 = s.t ? `마지막 저장 ${kst(s.t)} (${i.mins}분 전) · 1부 확정 ${s.gate ? "예" : "아니오"}${s.build ? " · 판 " + esc(s.build) : ""}` : "아직 한 번도 저장하지 않음";
+    const tags = [];
+    if (s.t) {
+      tags.push(`<span class="tag ${i.tab ? (i.away >= 60 ? "bad" : "warn") : ""}">탭 이탈 ${i.tab}회${i.tab ? " · " + dur(i.away) : ""}</span>`);
+      tags.push(`<span class="tag ${i.paste ? "bad" : ""}">붙여넣기 시도 ${i.paste}회</span>`);
+      if (i.stale) tags.push(`<span class="tag bad">${i.mins}분째 저장 없음</span>`);
+    }
+    const cls = ["card", i.st === "final" ? "done" : "", i.hot ? "hot" : i.flag ? "flag" : "", s.test ? "test" : ""].join(" ");
+    return `<div class="${cls}"><div class="r1"><div class="who">${esc(s.sid)}<small>${esc(s.name)}${s.test ? " (테스트)" : ""}</small></div>${badge}</div>` +
+      `<div class="r2">${r2}</div>${tags.length ? `<div class="r3">${tags.join("")}</div>` : ""}</div>`;
+  }).join("");
+}
+
+function tick() {
+  const n = now();
+  $("clock").textContent = kst(n);
+  const L = $("left");
+  if (!startMs) L.textContent = "--:--";
+  else if (n < startMs) { L.textContent = "시작까지 " + mmss(startMs - n); L.className = "left"; }
+  else if (n < endMs) { const left = endMs - n; L.textContent = "남은 " + mmss(left); L.className = "left" + (left <= 300000 ? " red" : left <= 600000 ? " amber" : ""); }
+  else { L.textContent = "종료 " + hm(endMs); L.className = "left"; }
+  if (lastOk) {
+    const ago = Math.floor((Date.now() - lastOk) / 1000);
+    $("synctxt").textContent = ago > 60 ? `연결 끊김 · 마지막 갱신 ${ago}초 전` : `${ago}초 전 갱신`;
+    $("sync").className = "sync" + (ago > 60 ? " bad" : "");
+  }
+}
+
+async function pull() {
+  if (!tok) { $("list").innerHTML = '<div class="msg">주소에 감시 열쇠가 없음. 받은 주소 전체(# 뒤까지)로 열어야 함</div>'; return; }
+  if (busy) return; busy = true;
+  try {
+    const t0 = Date.now();
+    const r = await fetch(API + "?view=detail&token=" + encodeURIComponent(tok) + "&_=" + t0, { cache: "no-store" });
+    const d = await r.json();
+    const t1 = Date.now();
+    if (!d || !d.detail) { $("list").innerHTML = '<div class="msg">감시 열쇠가 맞지 않음</div>'; return; }
+    offset = d.serverMs - (t0 + t1) / 2;
+    startMs = d.startMs; endMs = d.endMs; staleMin = d.staleMin || 6; rows = d.students || []; lastOk = Date.now();
+    render(); tick();
+  } catch (e) {
+    $("synctxt").textContent = "받기 실패 · 다시 시도 중"; $("sync").className = "sync bad";
+  } finally { busy = false; }
+}
+
+function setSort(m) { sortMode = m; $("s-att").classList.toggle("on", m === "att"); $("s-id").classList.toggle("on", m === "id"); render(); }
+$("s-att").onclick = () => setSort("att");
+$("s-id").onclick = () => setSort("id");
+$("s-open").onclick = () => { onlyOpen = !onlyOpen; $("s-open").classList.toggle("on", onlyOpen); render(); };
+$("reload").onclick = pull;
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(); });
+setInterval(tick, 500);
+setInterval(() => { if (rows.length) render(); }, 30000);
+setInterval(pull, 20000);
+tick(); pull();
+</script>
+</body>
+</html>
