@@ -534,12 +534,12 @@
     return h;
   };
 
-  // 문항 7: w15_r2.py 의 숫자 두 칸. 화면은 문항 4와 같은 방식(문항 4 코드는 그대로 두고 따로 씀)
+  // 문항 7: w15_k3.py 의 숫자 두 칸. 화면은 문항 4와 같은 방식(문항 4 코드는 그대로 두고 따로 씀)
   //   결과 보이기 = 칸마다 많이 낸 값, 정답 표시 = 칸마다 정답 · 흔한 잘못 · 그 밖, 두 칸 모두 맞음 인원
   //   정답 값과 흔한 잘못 값은 Code.gs ANSWER_DATA.key["7"].fields 에서 받음 (공개 파일에 두지 않음)
   var PY15Q7_COLS = [
-    { key: "n", label: "(1) 남은 업종 수", unit: "개" },
-    { key: "total", label: "(2) 남은 업종의 회사 수 합계", unit: "곳" }
+    { key: "n", label: "(1) 주문 수", unit: "개" },
+    { key: "total", label: "(2) 금액 합계", unit: "원" }
   ];
   function colsHtml(d, j, cols, allText) {
     var rows = rowsOf(j), tot = rows.length, k = KEY[d.q];
@@ -584,7 +584,7 @@
   }
   MAKE.py15q7 = function (d, j) { return colsHtml(d, j, PY15Q7_COLS, "두 칸 모두 맞음"); };
 
-  // 문항 8: w15_r4.py 의 맞은 경우 수(0~4). 0부터 4까지 값 순서로 막대 다섯 개
+  // 문항 8: w15_k4.py 의 맞은 경우 수(0~4). 0부터 4까지 값 순서로 막대 다섯 개
   //   정답 표시 = 정답 값 막대 초록, 흔한 잘못 값 막대 주황, 나머지 회색. 값은 Code.gs ANSWER_DATA.key["8"].fields.right 에서 받음
   MAKE.py15q8 = function (d, j) {
     var rows = rowsOf(j), tot = rows.length, k = KEY[d.q];
