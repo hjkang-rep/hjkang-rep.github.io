@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BI 기말고사 체험판</title>
+<style>
+  :root {
+    --red: #6F263D; --red-soft: #f6eef1; --ink: #1f242b; --gray: #5b6570; --line: #d9dce0;
+    --box: #f6f5f4; --bg: #ffffff; --ok: #1f6f43; --warn: #9a6200; --err: #a32020;
+    --code-fs: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 130px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: hidden;
+         font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+         font-size: 15px; line-height: 1.55; }
+  code, .mono, textarea.code, pre { font-family: Consolas, "D2Coding", Menlo, "Malgun Gothic", monospace; }
+  code { background: var(--box); padding: 0 4px; border-radius: 3px; font-size: 0.92em; }
+  button { font: inherit; border: 1px solid var(--red); background: var(--red); color: #fff; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+  button.ghost { background: #fff; color: var(--red); }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=text], input[type=password], select, textarea { font: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; background: #fff; color: var(--ink); }
+  input:disabled, select:disabled, textarea:disabled { background: var(--box); color: var(--gray); }
+  .hint { color: var(--gray); font-size: 13px; }
+
+  /* 시작 화면 */
+  #login { max-width: 580px; margin: 6vh auto; padding: 26px 30px; border: 1px solid var(--line); border-radius: 8px; }
+  #login h1 { font-size: 20px; margin: 0 0 4px; color: var(--red); }
+  #login .row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; margin: 12px 0; }
+  #login .err { color: var(--err); min-height: 1.4em; font-size: 14px; white-space: pre-line; }
+  #login ul { padding-left: 18px; font-size: 14px; }
+  #login li { margin: 4px 0; }
+  #l-wait { text-align: center; padding: 18px 0 6px; }
+  .wait-who { font-weight: 600; }
+  .wait-big { font-size: 44px; font-weight: 700; color: var(--red); font-variant-numeric: tabular-nums; margin: 8px 0; }
+  .engine { margin-top: 10px; font-size: 13px; }
+  .engine.ok { color: var(--ok); } .engine.bad { color: var(--err); }
+  .emg-link { margin-top: 18px; font-size: 12px; text-align: right; }
+  .emg-link a { color: var(--gray); }
+  #l-emg { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+
+  /* 시험 화면: 문제 글은 선택 · 복사가 안 되게, 답 칸과 내가 실행한 결과 표만 선택 가능 */
+  #app { -webkit-user-select: none; user-select: none; }
+  #app textarea, #app input, #app .result { -webkit-user-select: text; user-select: text; }
+  .sticky { position: sticky; top: 0; z-index: 10; }
+  header.top { background: var(--red); color: #fff; padding: 8px 16px;
+               display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  header.top .who { font-weight: 600; }
+  header.top .timer { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 18px; margin-left: auto; }
+  header.top .timer.low { color: #ffd166; }
+  header.top .save, header.top .eng { font-size: 13px; opacity: .95; }
+  header.top button { background: #fff; color: var(--red); border-color: #fff; padding: 4px 10px; font-size: 13px; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; background: transparent; color: #fff; border-color: #fff; }
+  .seg button:first-child { border-radius: 4px 0 0 4px; } .seg button:last-child { border-radius: 0 4px 4px 0; border-left: 0; }
+  .seg button.on { background: #fff; color: var(--red); font-weight: 700; }
+  .fs-ctl { display: inline-flex; gap: 4px; align-items: center; font-size: 13px; }
+  .fs-ctl button { padding: 2px 8px; }
+  nav.strip { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; padding: 6px 16px; border-bottom: 1px solid var(--line); background: #fff; }
+  nav.strip .chip { min-width: 36px; padding: 2px 6px; font-size: 13px; border-radius: 4px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  nav.strip .chip.part { background: linear-gradient(90deg, var(--red-soft) 50%, #fff 50%); border-color: var(--red); }
+  nav.strip .chip.done { background: #e9cfd8; border-color: var(--red); color: var(--red); font-weight: 700; }
+  nav.strip .chip.cur { outline: 2px solid var(--red); outline-offset: 1px; }
+  nav.strip .chip.lock { color: #aab0b6; border-style: dashed; }
+  nav.strip .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+  nav.strip .legend { margin-left: auto; font-size: 12px; color: var(--gray); }
+  nav.strip .legend i { display: inline-block; width: 11px; height: 11px; border: 1px solid var(--line); vertical-align: -1px; margin: 0 2px 0 8px; }
+  nav.strip .legend i.d { background: #e9cfd8; border-color: var(--red); }
+  nav.strip .legend i.p { background: linear-gradient(90deg, var(--red-soft) 50%, #fff 50%); border-color: var(--red); }
+  main { max-width: 1000px; margin: 0 auto; padding: 16px; }
+  .notice { background: var(--box); border-radius: 6px; padding: 10px 16px; margin-bottom: 18px; font-size: 14px; }
+  .notice ul { margin: 4px 0; padding-left: 18px; }
+  .notice li { margin: 6px 0; }
+  section.part { margin: 26px 0 10px; }
+  section.part > h2 { font-size: 18px; color: var(--red); border-bottom: 2px solid var(--red); padding-bottom: 4px; }
+  .intro { margin-bottom: 10px; font-size: 14px; }
+  details.data { background: var(--box); border-radius: 6px; padding: 8px 14px; margin: 10px 0 16px; }
+  details.data summary { cursor: pointer; font-weight: 600; color: var(--red); }
+  details.data .cols { margin-top: 6px; }
+  details.data pre.data { background: #fff; }
+  .item { border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin: 14px 0; }
+  .item h3 { font-size: 15px; margin: 0 0 6px; }
+  .item h3 .pts { color: var(--gray); font-weight: 400; font-size: 13px; }
+
+  /* 문제 글: HTML 표(table.data, 위에 div.tcap 제목) · 인라인 svg 그림 */
+  .prompt { margin-bottom: 8px; overflow-x: auto; }
+  .prompt .tcap { font-size: 13px; font-weight: 600; color: var(--gray); margin: 10px 0 3px; }
+  .prompt table.data { border-collapse: collapse; margin: 2px 0 10px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .prompt table.data th, .prompt table.data td { border: 1px solid var(--line); padding: 3px 10px; text-align: left; white-space: nowrap; vertical-align: top; }
+  .prompt table.data th { background: var(--box); font-weight: 600; }
+  .prompt table.data td.r, .prompt table.data th.r { text-align: right; }
+  .prompt svg { display: block; max-width: 100%; height: auto; margin: 8px 0; color: var(--ink); fill: currentColor; font-family: inherit; }
+
+  .part-row { margin: 8px 0; }
+  .part-row > label.lbl, .part-row > .lbl { display: block; font-size: 14px; margin-bottom: 3px; }
+  .radio-list label { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; cursor: pointer; border-radius: 4px; }
+  .radio-list label:hover { background: var(--box); }
+  .radio-list .no { min-width: 1.4em; }
+  .radio-list pre.choice { margin: 0; padding: 4px 10px; background: var(--box); border-radius: 4px; font-size: var(--code-fs); white-space: pre; overflow-x: auto; }
+  .radio-list input { margin-top: 6px; }
+  .numrow { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; }
+  .numrow > label.lbl { display: inline-block; margin: 0; font-size: 15px; }
+  input[type=text].num { width: 180px; font-family: Consolas, "D2Coding", Menlo, monospace; }
+  .selrow select { min-width: 220px; }
+  textarea { width: 100%; resize: vertical; }
+
+  /* SQL 편집 칸: 줄 번호 + 세로로 늘릴 수 있음 */
+  .editor { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+  .editor:focus-within { border-color: var(--red); }
+  .editor .gutter { margin: 0; padding: 8px 6px 40px; min-width: 3.2em; text-align: right; color: #9aa0a6; background: var(--box);
+                    border-right: 1px solid var(--line); overflow: hidden; white-space: pre; border-radius: 4px 0 0 4px;
+                    font-family: Consolas, "D2Coding", Menlo, monospace; font-size: var(--code-fs); line-height: 1.5; }
+  .editor textarea.code { flex: 1; min-width: 0; width: auto; border: 0; border-radius: 0 4px 4px 0; outline: none; margin: 0;
+                          padding: 8px 10px; height: 240px; min-height: 140px; font-size: var(--code-fs); line-height: 1.5;
+                          tab-size: 4; white-space: pre; overflow-wrap: normal; overflow: auto; }
+  .msg { font-size: 14px; margin: 4px 0; min-height: 1.2em; }
+  .msg.ok { color: var(--ok); font-weight: 600; } .msg.err { color: var(--err); white-space: pre-wrap; font-family: Consolas, "D2Coding", Menlo, "Malgun Gothic", monospace; font-size: 13px; }
+  .result { overflow: auto; max-height: 320px; border: 1px solid var(--line); border-radius: 4px; }
+  .result:empty { display: none; }
+  table.res { border-collapse: collapse; font-size: var(--code-fs); font-family: Consolas, "D2Coding", Menlo, "Malgun Gothic", monospace; }
+  table.res th, table.res td { border-bottom: 1px solid var(--line); padding: 3px 10px; text-align: left; white-space: nowrap; }
+  table.res th { background: var(--box); position: sticky; top: 0; }
+  table.res td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.res td.null { color: #9aa0a6; font-style: italic; }
+  .lockbox { margin-top: 14px; padding: 12px 14px; border: 2px dashed var(--red); border-radius: 6px; background: var(--red-soft); }
+  pre.show { background: var(--box); border-radius: 4px; padding: 10px 12px; font-size: var(--code-fs); line-height: 1.5; overflow-x: auto; margin: 4px 0; white-space: pre; }
+  .bar { display: flex; gap: 8px; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+  .submit-area { border: 2px solid var(--red); border-radius: 8px; padding: 16px; margin: 30px 0 60px; text-align: center; }
+  .submit-area .receipt { margin-top: 8px; font-size: 14px; }
+  .receipt .rc { display: inline-block; text-align: left; margin-top: 6px; padding: 12px 18px; border: 2px solid var(--ok); border-radius: 6px; background: #f3f8f4; font-size: 15px; }
+  .banner { padding: 10px 16px; text-align: center; font-weight: 600; }
+  .banner.end { background: #fff3cd; color: #6b4e00; }
+  .banner.warn { background: #ffe1e1; color: var(--err); }
+  .banner.pv { background: #e8f0fb; color: #1d3f6e; font-weight: 400; font-size: 13px; padding: 6px 16px; }
+  .feedback { margin-top: 10px; padding: 8px 12px; background: #f3f8f4; border-left: 4px solid var(--ok); font-size: 14px; }
+  .feedback > div { margin: 3px 0; }
+  .fb-ok { color: var(--ok); font-weight: 700; } .fb-no { color: var(--err); font-weight: 700; }
+  .hidden { display: none !important; }
+
+  /* 한 문제씩 보기: 지금 문제만 화면에 크게 */
+  #pager { display: none; }
+  body.single main { max-width: 1240px; padding-bottom: 80px; }
+  body.single [data-page] { display: none; }
+  body.single [data-page].cur { display: block; }
+  body.single section.part { display: none; margin-top: 8px; }
+  body.single section.part.cur { display: block; }
+  body.single .item.cur { border: 0; padding: 4px 0; margin: 0; }
+  body.single .item h3 { font-size: 17px; }
+  body.single .editor textarea.code { height: calc(100vh - 420px); min-height: 240px; }
+  body.single details.data pre.data { max-height: 34vh; overflow: auto; }
+  @media (min-width: 980px) {      /* 한 문제씩 보기에서 넓은 화면이면 SQL 칸 왼쪽, 결과 오른쪽 */
+    body.single .codewrap { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    body.single .codewrap .bar { margin-top: 0; }
+    body.single .codewrap .result { max-height: calc(100vh - 470px); min-height: 120px; }
+  }
+  body.single .submit-area { margin-top: 20px; }
+  body.single #pager { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; gap: 12px; justify-content: center; align-items: center;
+                       background: #fff; border-top: 1px solid var(--line); padding: 8px 16px; }
+  #pager .pos { min-width: 120px; text-align: center; font-weight: 600; color: var(--red); }
+
+  /* 전체 화면 · 이탈 가림막, 확인 창, 알림 */
+  #guard { position: fixed; inset: 0; z-index: 50; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; }
+  #guard .box { max-width: 600px; border: 2px solid var(--red); border-radius: 8px; padding: 26px 30px; }
+  #guard h2 { color: var(--red); margin: 0 0 10px; font-size: 20px; }
+  #guard button { margin-top: 14px; font-size: 16px; padding: 10px 22px; }
+  #modal { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #modal .box { background: #fff; max-width: 560px; width: 100%; border-radius: 8px; padding: 20px 24px; box-shadow: 0 6px 30px rgba(0,0,0,.25); }
+  #modal .bar { justify-content: flex-end; margin-top: 16px; }
+  #toast { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 60; background: #1f242b; color: #fff; padding: 8px 16px; border-radius: 6px; font-size: 14px; }
+  @media (max-width: 700px) { #login .row { grid-template-columns: 1fr; } nav.strip .legend { display: none; } }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <h1 id="l-title">빅데이터와 비즈니스인텔리전스 기말고사</h1>
+  <div class="hint" id="l-sub"></div>
+  <div id="l-form">
+    <ul>
+      <li id="l-li-id">학번 · 이름을 정확히 입력. 채점에 그대로 쓰임</li>
+      <li id="l-li-early">시작 15분 전부터 입장해 두면 기다리는 동안 SQL 엔진이 준비됨</li>
+      <li>입장해 두면 <b>시작 시각에 문제가 자동으로 열림</b></li>
+      <li id="l-li-fs">문제가 열리면 <b>전체 화면</b>으로 시험을 봄. 다른 탭 · 창으로 나가면 문제가 가려지고 기록됨</li>
+      <li>새로고침하거나 창을 닫아도, 같은 노트북에서 다시 들어오면 답이 남아 있음</li>
+    </ul>
+    <div class="row"><label for="sid">학번</label><input id="sid" type="text" inputmode="numeric" autocomplete="off"></div>
+    <div class="row"><label for="sname">이름</label><input id="sname" type="text" autocomplete="off"></div>
+    <div class="err" id="l-err"></div>
+    <button id="l-go">입장</button>
+    <div class="engine hint" id="engine-msg">SQL 엔진 준비 중…</div>
+  </div>
+  <div id="l-wait" class="hidden">
+    <div class="wait-who" id="w-who"></div>
+    <div class="wait-big" id="w-count">--:--</div>
+    <div class="hint" id="w-msg"></div>
+    <div class="engine hint" id="engine-msg2"></div>
+    <div class="err" id="w-err"></div>
+  </div>
+  <div id="l-emg" class="hidden">
+    <div class="row"><label for="pw">비상 비밀번호</label><input id="pw" type="password" autocomplete="off"></div>
+    <button id="pw-go" class="ghost">비상 비밀번호로 열기</button>
+  </div>
+  <div class="emg-link"><a href="#" id="emg-toggle">감독자가 비상 비밀번호를 알려 준 경우</a></div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="sticky">
+    <header class="top">
+      <span class="who" id="who"></span>
+      <span class="save" id="save-status">저장 대기</span>
+      <span class="eng" id="engine-h"></span>
+      <span class="seg" role="group" aria-label="보기 방식">
+        <button type="button" id="v-all">전체 보기</button><button type="button" id="v-single">한 문제씩</button>
+      </span>
+      <span class="fs-ctl">코드 글자 <button type="button" id="fs-dn" title="코드 글자 작게">가-</button><button type="button" id="fs-up" title="코드 글자 크게">가+</button></span>
+      <button id="btn-download" title="서버 저장이 안 될 때">답안 파일 저장</button>
+      <span class="timer" id="timer">--:--</span>
+    </header>
+    <div class="banner pv hidden" id="pv-banner"></div>
+    <div class="banner warn hidden" id="warn-banner"></div>
+    <div class="banner end hidden" id="end-banner">시험 시간이 끝남. 답을 더 고칠 수 없음</div>
+    <nav class="strip" id="strip" aria-label="문항 번호"></nav>
+  </div>
+  <main>
+    <div class="notice" id="notice" data-page="__notice"></div>
+    <div id="exam"></div>
+    <div class="submit-area" data-page="__submit">
+      <div>다 풀었으면 최종 제출. <b>최종 제출하면 더 이상 고칠 수 없음.</b> 시간이 끝나면 그때까지의 답안이 자동 제출됨</div>
+      <div class="bar" style="justify-content:center; margin-top:10px">
+        <button id="btn-final">최종 제출</button>
+      </div>
+      <div class="receipt" id="receipt"></div>
+    </div>
+  </main>
+  <div id="pager">
+    <button type="button" class="ghost" id="pg-prev">◀ 이전</button>
+    <span class="pos" id="pg-pos"></span>
+    <button type="button" id="pg-next">다음 ▶</button>
+  </div>
+</div>
+
+<div id="guard" class="hidden"><div class="box">
+  <h2 id="g-title"></h2>
+  <div id="g-msg"></div>
+  <button type="button" id="g-btn" class="hidden"></button>
+</div></div>
+<div id="modal" class="hidden"><div class="box">
+  <div id="modal-body"></div>
+  <div class="bar"><button type="button" class="ghost" id="modal-cancel">취소</button><button type="button" id="modal-ok">확인</button></div>
+</div></div>
+<div id="toast" class="hidden"></div>
+
+<script>
+/* 빌드할 때 빌드 스크립트가 아래 값을 채움. 문제와 시험 DB는 enc 안에 암호화되어 있음.
+   실제 시험 빌드에서는 여는 열쇠가 이 파일에 없음 (미리보기 · 체험판 빌드만 local.key 로 함께 넣음) */
+const CONFIG = {"endpoint":"","build":"20261209-161811-practice","roster":null,"sqljsBase":"","practice":{"key":"EM4bLR8SOxCdTEla0Jn0lSDWqGYbT+FgRFZF5cKv8I4=","delaySec":10,"durationMin":20},"startISO":"","endISO":"","enc":{"iv":"H0EYcwDmkaJ1BVol","data":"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"},"wrap":null};
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+const state = {
+  sid: "", name: "", exam: null, items: [], p1ids: new Set(),
+  answers: {}, tabLeaves: 0, dirty: false, ended: false,
+  serverOffset: 0, startMs: 0, endMs: 0, lastSavedJSON: "",
+  finalDone: false, finalMs: 0, finalHow: "",
+  view: "all", cur: "__notice", clip: [], awayAt: 0, guardOn: false, fsRequired: false, warned: 0, fs: 14
+};
+// 서버 없이 도는 빌드: 미리보기(교수용, preview) · 체험판(학생용, practice). 둘 다 열쇠를 local.key 로 페이지에 함께 넣음
+const PREVIEW = !!CONFIG.preview;
+const PRACTICE = !!CONFIG.practice && !PREVIEW;
+const LOCAL = CONFIG.local || (typeof CONFIG.practice === "object" ? CONFIG.practice : null);
+const IS_LOCAL = PREVIEW || PRACTICE;
+const LOCAL_NAME = PREVIEW ? "미리보기" : "체험판";
+const PFX = PREVIEW ? "bi-final-2026-preview" : PRACTICE ? "bi-final-2026-practice" : "bi-final-2026";   // 중간고사 · 다른 과목과 같은 노트북이라 이름을 나눔
+const storeKey = () => `${PFX}-${state.sid}`;
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+/* ---------- 복호화 ----------
+   문제와 시험 DB는 무작위 열쇠(K)로 암호화되어 있음. K는 두 곳에서만 얻을 수 있음
+   1) 서버: 시작 시각이 지나야 내줌 (평소 경로)
+   2) 비상 비밀번호: 서버가 응답하지 않을 때 감독자가 알려 줌 */
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function openPayload(rawKeyB64) {
+  const key = await crypto.subtle.importKey("raw", b64(rawKeyB64), "AES-GCM", false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(CONFIG.enc.iv) }, key, b64(CONFIG.enc.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function unwrapWithPassword(password) {
+  const w = CONFIG.wrap;
+  const keyMat = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const kek = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(w.salt), iterations: w.iter, hash: "SHA-256" },
+    keyMat, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(w.iv) }, kek, b64(w.data));
+  return btoa(String.fromCharCode(...new Uint8Array(raw)));
+}
+// 시험 DB: 빌드 때 SQLite 파일을 gzip → base64 로 넣음. 여기서 풀어 바이트로 둠
+async function gunzipB64(s) {
+  const stream = new Blob([b64(s)]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* ---------- 서버 ---------- */
+async function api(payload) {
+  if (!CONFIG.endpoint) throw new Error("no server");
+  const r = await fetch(CONFIG.endpoint, { method: "POST", body: JSON.stringify(payload) });
+  const j = await r.json();
+  if (!j.ok) { const e = new Error(j.msg || "server refused"); e.data = j; throw e; }
+  return j;
+}
+async function syncTime() {
+  state.startMs = Date.parse(CONFIG.startISO);
+  state.endMs = Date.parse(CONFIG.endISO);
+  if (!CONFIG.endpoint) return;
+  try {
+    const t0 = Date.now(); const j = await api({ action: "time" }); const t1 = Date.now();
+    state.serverOffset = j.serverMs - (t0 + t1) / 2;
+    if (j.startMs) state.startMs = j.startMs;
+    if (j.endMs) state.endMs = j.endMs;
+  } catch (e) { /* 서버 시각을 못 받으면 이 노트북 시계로 진행 */ }
+}
+const now = () => Date.now() + state.serverOffset;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+function waitText(ms) {                     // 1시간 넘게 남으면 "2d 3h 10m"처럼, 그 안이면 "59:30"처럼
+  if (ms <= 3600000) return mmss(ms);
+  const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
+  return (d ? `${d}d ` : "") + `${h}h ${m % 60}m`;
+}
+const hhmm = ms => { const t = new Date(ms); return `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`; };
+const clock = ms => new Date(ms).toLocaleTimeString("en-GB");
+
+/* ---------- SQL 엔진 (sql.js: 브라우저 안의 SQLite) ----------
+   처음 한 번 sql.js 를 받음. 되도록 별도 작업 스레드(Worker)에서 돌려, 오래 걸리는 쿼리는 15초 뒤 멈추고 엔진을 다시 띄움.
+   Worker 를 쓸 수 없는 브라우저면 이 화면 안에서 실행 (이때는 시간 제한 없음).
+   실행마다 시험 DB 바이트에서 새 DB를 열고 끝나면 닫음. 학생 쿼리가 표를 바꿔도 다음 실행에는 남지 않음 (중간고사 화면과 같은 방식). */
+const SQLJS_BASE = CONFIG.sqljsBase || "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+const RUN_LIMIT_MS = 15000;
+const MAX_ROWS = 200;
+const WORKER_SRC = `
+let SQL = null, base = null;
+self.onmessage = async e => {
+  const m = e.data;
+  if (m.type === "init") {
+    try { importScripts(m.base + "sql-wasm.js"); SQL = await initSqlJs({ locateFile: f => m.base + f }); postMessage({ type: "ready" }); }
+    catch (err) { postMessage({ type: "fail", msg: String((err && err.message) || err) }); }
+    return;
+  }
+  if (m.type === "db") { base = m.bytes; postMessage({ id: m.id, ok: true }); return; }
+  if (m.type === "run") {
+    let db = null;
+    try { db = new SQL.Database(base); postMessage({ id: m.id, res: db.exec(m.sql) }); }
+    catch (err) { postMessage({ id: m.id, error: String((err && err.message) || err) }); }
+    finally { if (db) db.close(); }
+  }
+};`;
+let engine = null, enginePromise = null, dbBytes = null, busy = false;
+function engineMsg(t, cls, short) {
+  for (const id of ["engine-msg", "engine-msg2"]) { const el = $(id); if (el) { el.innerHTML = t; el.className = "engine " + (cls || "hint"); } }
+  const h = $("engine-h"); if (h) h.innerHTML = short || "";
+}
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = src;
+    s.onload = res; s.onerror = () => rej(new Error("sql.js 를 받지 못함")); document.head.appendChild(s);
+  });
+}
+async function startWorker() {
+  const w = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" })));
+  try {
+    await new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("worker timeout")), 45000);
+      w.onmessage = e => { if (e.data.type === "ready") { clearTimeout(t); res(); } else if (e.data.type === "fail") { clearTimeout(t); rej(new Error(e.data.msg)); } };
+      w.onerror = e => { clearTimeout(t); rej(new Error((e && e.message) || "worker error")); };
+      w.postMessage({ type: "init", base: SQLJS_BASE });
+    });
+  } catch (e) { try { w.terminate(); } catch (x) {} throw e; }
+  const pending = new Map(); let seq = 0;
+  w.onmessage = e => { const f = pending.get(e.data.id); if (f) { pending.delete(e.data.id); f(e.data); } };
+  w.onerror = null;
+  const call = msg => new Promise(res => { const id = ++seq; pending.set(id, res); w.postMessage(Object.assign({ id }, msg)); });
+  return { mode: "worker", w, call, dbSent: false };
+}
+async function startMain() {
+  if (typeof initSqlJs !== "function") await loadScript(SQLJS_BASE + "sql-wasm.js");
+  const SQL = await initSqlJs({ locateFile: f => SQLJS_BASE + f });
+  return { mode: "main", SQL };
+}
+function loadEngine() {
+  if (enginePromise) return enginePromise;
+  engineMsg("SQL 엔진 준비 중…", "hint", "SQL 준비 중");
+  enginePromise = (async () => {
+    let eng = null;
+    try { if (typeof Worker === "function" && typeof Blob === "function") eng = await startWorker(); } catch (e) { eng = null; }
+    if (!eng) eng = await startMain();
+    engine = eng;
+    engineMsg("SQL 엔진 준비 완료", "ok", "SQL 준비됨");
+    return eng;
+  })().catch(e => {
+    enginePromise = null; engine = null;
+    engineMsg(`SQL 엔진을 불러오지 못함. 인터넷 연결을 확인하고 새로고침 (${esc(e.message || e)})`, "bad", "SQL 오류");
+    throw e;
+  });
+  return enginePromise;
+}
+// 쿼리 하나 실행: { res } (sql.js exec 결과 배열) 또는 { error } (SQLite 오류 문장 · "TIMEOUT" · "ENGINE")
+async function execSQL(sql) {
+  let eng;
+  try { eng = await loadEngine(); } catch (e) { return { error: "ENGINE" }; }
+  if (!dbBytes) return { error: "ENGINE" };
+  if (eng.mode === "main") {
+    let db = null;
+    try { db = new eng.SQL.Database(dbBytes); return { res: db.exec(sql) }; }
+    catch (e) { return { error: String((e && e.message) || e) }; }
+    finally { if (db) db.close(); }
+  }
+  const job = (async () => {
+    if (!eng.dbSent) { await eng.call({ type: "db", bytes: dbBytes }); eng.dbSent = true; }
+    return eng.call({ type: "run", sql });
+  })();
+  let timer;
+  const timeout = new Promise(res => { timer = setTimeout(() => res("TIMEOUT"), RUN_LIMIT_MS); });
+  const r = await Promise.race([job, timeout]);
+  clearTimeout(timer);
+  if (r === "TIMEOUT") {                               // 끝나지 않으면 엔진을 끄고 다시 띄움
+    try { eng.w.terminate(); } catch (e) {}
+    engine = null; enginePromise = null; loadEngine().catch(() => {});
+    return { error: "TIMEOUT" };
+  }
+  return r;
+}
+function engineErrText(err) {
+  if (err === "TIMEOUT") return `${RUN_LIMIT_MS / 1000}초 안에 끝나지 않아 멈춤. SQL 엔진을 다시 준비함`;
+  if (err === "ENGINE") return "SQL 엔진을 불러오지 못함. 새로고침해 보고, 계속되면 손을 들 것";
+  return null;
+}
+function resultTable(last) {
+  let h = "<table class='res' translate='no'><thead><tr>" + last.columns.map(c => `<th>${esc(c)}</th>`).join("") + "</tr></thead><tbody>";
+  for (const r of last.values.slice(0, MAX_ROWS))
+    h += "<tr>" + r.map(v => v === null ? "<td class='null'>NULL</td>" : `<td class="${typeof v === "number" ? "num" : ""}">${esc(v)}</td>`).join("") + "</tr>";
+  return h + "</tbody></table>";
+}
+async function runSQL(sql, msgEl, outEl, btn) {
+  if (state.finalDone || state.ended) return;
+  outEl.innerHTML = ""; msgEl.className = "msg"; msgEl.textContent = "";
+  if (!state.answers.__gate) { msgEl.className = "msg err"; msgEl.textContent = "1부를 확정해야 실행할 수 있음"; return; }
+  if (!sql.trim()) { msgEl.className = "msg err"; msgEl.textContent = "쿼리를 입력하시오"; return; }
+  if (busy) { msgEl.className = "msg err"; msgEl.textContent = "앞의 실행이 아직 끝나지 않음"; return; }
+  busy = true;
+  if (btn) { btn.disabled = true; btn.textContent = "실행 중…"; }
+  msgEl.textContent = "실행 중…";
+  let r;
+  try { r = await execSQL(sql); } catch (e) { r = { error: "ENGINE" }; } finally { busy = false; }
+  if (r.error) {
+    const t = engineErrText(r.error);
+    msgEl.className = "msg err"; msgEl.textContent = t || `오류: ${r.error}`;     // SQLite 오류 문장은 그대로 보여 줌
+  } else if (!r.res || !r.res.length) {
+    msgEl.className = "msg ok"; msgEl.textContent = "실행 완료 (결과 표 없음)";
+  } else {
+    const last = r.res[r.res.length - 1], n = last.values.length;
+    outEl.innerHTML = resultTable(last);
+    msgEl.className = "msg ok";
+    msgEl.textContent = `결과 ${n.toLocaleString("ko-KR")}행` + (n > MAX_ROWS ? ` (앞 ${MAX_ROWS}행만 표시)` : "") + (r.res.length > 1 ? ` · 문장 ${r.res.length}개 중 마지막 결과` : "");
+  }
+  if (btn) { btn.disabled = state.finalDone || state.ended; btn.textContent = "실행"; }
+}
+
+/* ---------- 입장 · 대기 · 자동 열림 ---------- */
+function initLogin() {
+  const t0 = Date.parse(CONFIG.startISO || ""), t1 = Date.parse(CONFIG.endISO || "");
+  const mins = t0 && t1 ? Math.round((t1 - t0) / 60000) : 75;
+  if (IS_LOCAL) {
+    const delay = (LOCAL && LOCAL.delaySec) || 3;
+    document.title = `BI 기말고사 ${LOCAL_NAME}`;
+    $("l-title").textContent = `빅데이터와 비즈니스인텔리전스 기말고사 ${LOCAL_NAME}`;
+    document.querySelector(".emg-link").classList.add("hidden");
+    if (PREVIEW) {
+      $("l-sub").innerHTML = "교수용 미리보기 · 서버 저장 없음 · 학번 · 이름은 아무 값이나";
+      $("l-li-id").innerHTML = "학번 · 이름은 아무 값이나 넣어도 됨 (명단 확인 없음, 비워 두면 임시 값으로 들어감)";
+      $("l-li-early").innerHTML = `입장 ${delay}초 뒤 열림. 실제 시험은 시작 시각에 이렇게 열림`;
+      $("l-li-fs").innerHTML = "미리보기에서는 <b>전체 화면 · 가림막이 꺼져 있음</b>. 실제 시험에서는 전체 화면으로 보고, 다른 탭 · 창으로 나가면 문제가 가려지고 기록됨";
+    } else {
+      $("l-sub").innerHTML = "체험판 · 점수에 들어가지 않음 · 학번 · 이름은 아무것이나";
+      $("l-li-id").innerHTML = "실제 시험에서는 학번 · 이름을 정확히 입력해야 함 (채점에 그대로 쓰임)";
+      $("l-li-early").innerHTML = `체험판은 입장 ${delay}초 뒤 열림. 이 노트북에서 SQL이 실행되는지 꼭 확인할 것`;
+    }
+  } else {
+    $("l-sub").innerHTML = `2026학년도 2학기 · 담당교수 강호준 · ${mins}분 · AI 사용 불가` + (CONFIG.test ? "<br><b>테스트 빌드</b>" : "");
+    if (t0) $("l-li-early").innerHTML = `<b>${hhmm(t0 - 15 * 60000)}부터 입장</b>해 두면 기다리는 동안 SQL 엔진이 준비됨. 아래에 "SQL 엔진 준비 완료"가 떠야 함`;
+  }
+  try {
+    const last = JSON.parse(lsGet(`${PFX}-last`) || "null");
+    if (last) { $("sid").value = last.sid; $("sname").value = last.name; }
+  } catch (e) {}
+  $("l-go").onclick = enter;
+  $("sname").addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
+  $("emg-toggle").onclick = e => { e.preventDefault(); $("l-emg").classList.toggle("hidden"); };
+  $("pw-go").onclick = openWithPassword;
+  $("pw").addEventListener("keydown", e => { if (e.key === "Enter") openWithPassword(); });
+  loadEngine().catch(() => {});                 // 기다리는 동안 SQL 엔진을 미리 받아 둠
+}
+// 수강생 명단: 빌드가 학번을 소금 친 SHA-256 앞 16자리로만 넣음. 명단이 없으면 확인하지 않음
+async function inRoster(sid) {
+  const R = CONFIG.roster; if (!R || !R.h || !R.h.length) return true;
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(R.salt + ":" + sid));
+  const hex = [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 16);
+  return R.h.includes(hex);
+}
+async function readIdentity() {
+  let sid = $("sid").value.trim(), name = $("sname").value.trim();
+  if (PREVIEW) {                                         // 미리보기: 아무 값이나, 비우면 임시 값
+    sid = sid || "0000000"; name = name || "미리보기";
+  } else if (PRACTICE) {                                 // 체험판: 아무 숫자 · 아무 이름이나 통과
+    if (!/^\d+$/.test(sid)) return "학번 칸에는 숫자만";
+    if (!name) return "이름을 입력";
+  } else {
+    if (!/^\d{7,10}$/.test(sid)) return "학번을 숫자로 정확히 입력";
+    if (!(await inRoster(sid))) return "잘못된 학번입니다";
+    if (name.length < 2) return "이름을 입력";
+  }
+  state.sid = sid; state.name = name;
+  lsSet(`${PFX}-last`, JSON.stringify({ sid, name }));
+  return "";
+}
+async function enter() {
+  const msg = await readIdentity(); $("l-err").textContent = msg; if (msg) return;
+  $("l-go").disabled = true;
+  if (IS_LOCAL) {
+    const delay = (LOCAL && LOCAL.delaySec) || 3, dur = (LOCAL && LOCAL.durationMin) || 75;
+    state.startMs = Date.now() + delay * 1000;
+    state.endMs = state.startMs + dur * 60000;
+    try { const old = JSON.parse(lsGet(storeKey()) || "null"); if (old && old.endMs > Date.now()) { state.startMs = Date.now(); state.endMs = old.endMs; } } catch (e) {}
+    $("w-msg").innerHTML = `입장 ${delay}초 뒤 열림. 실제 시험은 시작 시각에 이렇게 열림`;
+  } else {
+    await syncTime();
+    const t = new Date(state.startMs);
+    $("w-msg").innerHTML = `${t.getMonth() + 1}월 ${t.getDate()}일 ${hhmm(state.startMs)}에 자동으로 열림. 창을 닫지 말고 기다릴 것`;
+  }
+  $("l-form").classList.add("hidden"); $("l-wait").classList.remove("hidden");
+  $("w-who").textContent = `${state.sid} ${state.name}`;
+  if (enginePromise) enginePromise.then(() => engineMsg("SQL 엔진 준비 완료", "ok", "SQL 준비됨")).catch(() => {});
+  // 같은 창에서 이미 열었던 시험이면 서버를 다시 거치지 않음 (새로고침 대비)
+  let cached = null; try { cached = sessionStorage.getItem(`${PFX}-k`); } catch (e) {}
+  if (cached) { try { return await start(cached); } catch (e) {} }
+  waitAndOpen();
+}
+async function waitAndOpen() {
+  while (now() < state.startMs) {                       // 시작 전: 남은 시간만 보여 줌
+    $("w-count").textContent = waitText(state.startMs - now());
+    await sleep(250);
+  }
+  $("w-count").textContent = "…";
+  if (IS_LOCAL) return start(LOCAL.key);
+  $("w-msg").innerHTML = "문제를 받는 중. 잠시 기다릴 것";
+  await sleep(Math.random() * 8000);                    // 학생들이 같은 순간에 몰리지 않게 0~8초 흩뜨림
+  const t0 = Date.now();
+  for (let i = 0; ; i++) {
+    try {
+      const j = await api({ action: "key", studentId: state.sid });
+      return await start(j.key);
+    } catch (e) {
+      const d = e.data || {};
+      if (d.msg === "not_yet" && d.startMs) { state.serverOffset = d.serverMs - Date.now(); state.startMs = d.startMs; return waitAndOpen(); }
+      if (d.msg === "closed") { $("w-err").textContent = "시험 시간이 끝남"; return; }
+      if (d.msg === "bad_id") { $("w-count").textContent = "--:--"; $("w-err").textContent = "잘못된 학번입니다. 손을 들어 감독자에게 알릴 것"; return; }
+      if (Date.now() - t0 > 45000) {
+        $("w-err").textContent = "서버에 연결되지 않음. 손을 들어 감독자에게 알릴 것";
+        $("l-emg").classList.remove("hidden");
+      }
+      await sleep(Math.min(8000, 1500 * 1.5 ** i) + Math.random() * 1500);
+    }
+  }
+}
+async function openWithPassword() {
+  if (!state.sid) { const msg = await readIdentity(); if (msg) { $("l-err").textContent = msg; return; } await syncTime(); }
+  try { await start(await unwrapWithPassword($("pw").value.trim())); }
+  catch (e) { $("w-err").textContent = ""; $("l-err").textContent = "비상 비밀번호가 맞지 않음"; }
+}
+async function start(rawKey) {
+  const payload = await openPayload(rawKey);            // 열쇠가 틀리면 여기서 오류
+  try { sessionStorage.setItem(`${PFX}-k`, rawKey); } catch (e) {}
+  state.exam = payload.exam;
+  try { dbBytes = payload.dbGz ? await gunzipB64(payload.dbGz) : null; }
+  catch (e) { dbBytes = null; $("w-err").textContent = "시험 DB를 풀지 못함. 최신 Chrome · Edge 로 다시 열고, 계속되면 손을 들 것"; }
+  state.items = state.exam.sections.flatMap(s => s.items.map(it => Object.assign(it, { sec: s.id, secTitle: s.title })));
+  state.p1ids = new Set(state.items.filter(i => i.group === "P1").map(i => i.id));
+  loadEngine().catch(() => setStatus("SQL 엔진 오류: 새로고침"));
+  loadLocal();
+  render();
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  if (PREVIEW) {
+    $("pv-banner").innerHTML = "미리보기 빌드: 전체 화면 · 가림막이 꺼져 있고 서버에 저장하지 않음. 붙여 넣기 제한 · 1부 확정 · 최종 제출 잠금은 실제와 같음";
+    $("pv-banner").classList.remove("hidden");
+  }
+  initView();
+  startLoops();
+  if (state.finalDone) { applyLocked(); if (PRACTICE) showFeedback(); return; }
+  setAnswer("__opens", (state.answers.__opens || []).concat([Math.round(now())]));   // 페이지를 연(다시 연) 시각
+  initGuard();
+}
+
+/* ---------- 답안 저장 ---------- */
+function loadLocal() {
+  try {
+    const s = JSON.parse(lsGet(storeKey()) || "null");
+    if (s) { state.answers = s.answers || {}; state.tabLeaves = s.tabLeaves || 0; }
+    const f = JSON.parse(lsGet(`${storeKey()}-final`) || "null");          // 최종 제출 잠금 (새로고침해도 유지)
+    if (f && f.ms) { state.finalDone = true; state.finalMs = f.ms; state.finalHow = f.how || "submit"; }
+  } catch (e) {}
+}
+function saveLocal() {
+  lsSet(storeKey(), JSON.stringify({ answers: state.answers, tabLeaves: state.tabLeaves, at: now(), endMs: state.endMs }));
+}
+const p1Key = k => state.p1ids.has(k.split(".")[0]);
+function setAnswer(k, v) {
+  if (state.ended || state.finalDone) return;           // 최종 제출 · 시간 종료 뒤에는 저장하지 않음
+  if (state.answers["__gate"] && p1Key(k)) return;     // 1부 확정 뒤에는 1부 답을 바꿀 수 없음 (화면을 조작해도 저장되지 않음)
+  state.answers[k] = v; state.dirty = true; saveLocal();
+  setStatus("이 노트북에 저장됨");
+  queueStrip();
+}
+function setStatus(t) { $("save-status").textContent = t; }
+function payload(kind) {
+  return { action: "submit", kind, studentId: state.sid, name: state.name, build: CONFIG.build || "",
+           answers: state.answers, tabLeaves: state.tabLeaves, clientMs: Date.now() };
+}
+async function serverSave(kind, tries = 1) {
+  if (state.finalDone) return false;
+  const body = payload(kind), json = JSON.stringify(body.answers);
+  if (kind === "draft" && json === state.lastSavedJSON) return true;
+  if (IS_LOCAL) {
+    state.lastSavedJSON = json; state.dirty = false;
+    setStatus(`${LOCAL_NAME} · 이 노트북에만 저장 ${clock(Date.now())}`);
+    return { serverMs: Date.now() };
+  }
+  for (let i = 0; i < tries; i++) {
+    try {
+      const j = await api(body);
+      state.lastSavedJSON = json; state.dirty = false;
+      setStatus((kind === "final" ? "최종 제출됨 " : "서버에 중간 저장됨 ") + clock(j.serverMs));
+      return j;
+    } catch (e) {
+      const d = e.data || {};
+      if (d.msg === "already_final") { lockFinal(d.finalMs || d.serverMs || now(), "already"); return false; }
+      if (d.msg === "bad_id") { setStatus("서버가 학번을 거절함 (잘못된 학번). 손을 들 것"); return false; }
+      setStatus("서버 저장 실패 (이 노트북에는 저장됨)");
+      if (i < tries - 1) await sleep(1500 * 2 ** i + Math.random() * 1000);
+    }
+  }
+  return false;
+}
+function downloadAnswers() {
+  const blob = new Blob([JSON.stringify(payload("file"), null, 1)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `BI_final_${state.sid}_${state.name}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- 최종 제출 · 잠금 ---------- */
+async function finalSubmit() {
+  if (state.finalDone || state.ended) return;
+  const gate = !!state.answers.__gate;
+  const left = state.items.filter(it => !it.gateOpener && (!it.gated || gate) && itemStatus(it) !== "done").map(it => it.id);
+  const ok = await ask("<b>최종 제출하면 더 이상 고칠 수 없음.</b> 제출한 뒤에는 이 학번으로 저장 · 제출이 모두 막힘." +
+    (!gate ? "<br><br><b>아직 1부를 확정하지 않았음.</b> 지금 제출하면 2부는 빈 답안으로 처리됨." : "") +
+    (left.length ? `<br><br>아직 다 쓰지 않은 문항: ${esc(left.join(", "))}` : "") +
+    (PRACTICE ? "<br><br>체험판: 제출하면 문항마다 맞음 · 다름이 표시됨." : "") +
+    (PREVIEW ? "<br><br>미리보기: 제출하면 이 노트북에서만 잠기고 채점은 하지 않음." : "") +
+    "<br><br>최종 제출할까요?", "최종 제출", "취소");
+  if (!ok || state.finalDone || state.ended) return;
+  $("btn-final").disabled = true; $("btn-final").textContent = "제출 중…";
+  if (IS_LOCAL) { await serverSave("final"); lockFinal(Date.now(), "submit"); if (PRACTICE) await showFeedback(); return; }
+  const j = await serverSave("final", 3);
+  if (j && j.serverMs) { lockFinal(j.serverMs, "submit"); return; }
+  if (state.finalDone) return;                           // 서버가 이미 최종 제출된 학번이라고 알려 옴
+  $("btn-final").disabled = false; $("btn-final").textContent = "최종 제출";
+  $("receipt").innerHTML = "<b>제출 실패.</b> 잠시 뒤 다시 누르고, 계속 실패하면 손을 들고 <b>답안 파일 저장</b>으로 파일을 받으시오.";
+}
+function lockFinal(ms, how) {
+  if (state.finalDone) return;
+  state.finalDone = true; state.finalMs = ms; state.finalHow = how; state.dirty = false;
+  saveLocal(); lsSet(`${storeKey()}-final`, JSON.stringify({ ms, how }));
+  applyLocked();
+}
+function applyLocked() {
+  document.querySelectorAll("#exam input, #exam select, #exam textarea, #exam button, #btn-final").forEach(el => el.disabled = true);
+  $("btn-final").textContent = "제출 완료";
+  const msg = { submit: "최종 제출 완료", auto: "시간 종료로 자동 제출됨", already: "이 학번은 이미 최종 제출됨" }[state.finalHow] || "최종 제출 완료";
+  const t = clock(state.finalMs);
+  $("receipt").innerHTML = `<div class="rc"><b>${msg}</b><br>학번 ${esc(state.sid)} · 이름 ${esc(state.name)}<br>` +
+    `${IS_LOCAL ? `접수 시각 (${LOCAL_NAME} · 이 노트북 시계)` : "서버 접수 시각"} <b>${esc(t)}</b><br>더 이상 고칠 수 없음` +
+    (IS_LOCAL ? "" : "<br>이 화면을 감독자에게 보여 주고 안내에 따를 것") + `</div>` +
+    (IS_LOCAL ? `<div class="bar" style="justify-content:center;margin-top:10px"><button type="button" class="ghost" id="btn-reset">${LOCAL_NAME} 처음부터 다시 하기</button></div>` : "");
+  if (IS_LOCAL) { const rb = $("btn-reset"); rb.disabled = false; rb.onclick = resetLocal; }
+  $("end-banner").innerHTML = `${msg} (${esc(t)}) · 답을 더 고칠 수 없음`;
+  $("end-banner").classList.remove("hidden"); $("warn-banner").classList.add("hidden");
+  setStatus(`${msg} ${t}`);
+  hideGuard(); queueStrip();
+  if (state.view === "single") showPage("__submit");
+}
+function resetLocal() {                                    // 미리보기 · 체험판만: 이 노트북의 답안 · 잠금을 지우고 처음부터
+  lsDel(storeKey()); lsDel(`${storeKey()}-final`);
+  try { sessionStorage.removeItem(`${PFX}-k`); } catch (e) {}
+  location.reload();
+}
+
+/* ---------- 타이머 · 주기 저장 · 종료 안내 ---------- */
+function startLoops() {
+  const tick = () => {
+    const left = Math.max(0, state.endMs - now());
+    $("timer").textContent = `남은 시간 ${mmss(left)}`;
+    $("timer").classList.toggle("low", left < 10 * 60000);
+    if (!state.finalDone && !state.ended) {
+      const w = left <= 5 * 60000 ? 5 : left <= 10 * 60000 ? 10 : 0;
+      if (w && w !== state.warned) {
+        state.warned = w;
+        $("warn-banner").innerHTML = w === 10
+          ? `종료 10분 전 (${hhmm(state.endMs)} 마감). 답을 점검하고 최종 제출할 것`
+          : `종료 5분 전. 지금 최종 제출할 것. ${hhmm(state.endMs)}에 그때까지의 답안이 자동 제출됨`;
+        $("warn-banner").classList.remove("hidden");
+        toast(w === 10 ? "종료 10분 전" : "종료 5분 전. 지금 최종 제출할 것");
+      }
+    }
+    if (left <= 0 && !state.ended) endExam();
+    checkAway();
+  };
+  tick(); setInterval(tick, 1000);
+  const loop = async () => {               // 학생마다 저장 시점이 겹치지 않게 90~150초 사이로 흩뜨림
+    if (!state.ended && !state.finalDone && state.dirty) await serverSave("draft");
+    setTimeout(loop, 90000 + Math.random() * 60000);
+  };
+  setTimeout(loop, 20000 + Math.random() * 60000);
+  window.addEventListener("beforeunload", e => { if (!state.ended && !state.finalDone && state.dirty) { e.preventDefault(); e.returnValue = ""; } });
+}
+async function endExam() {
+  if (state.ended) return;
+  state.ended = true;
+  document.querySelectorAll("#exam input, #exam select, #exam textarea, #exam button, #btn-final").forEach(el => el.disabled = true);
+  hideGuard(); $("warn-banner").classList.add("hidden");
+  if (state.finalDone) return;
+  $("end-banner").innerHTML = "시험 시간이 끝남. 답을 더 고칠 수 없음";
+  $("end-banner").classList.remove("hidden");
+  setStatus("자동 제출 중…");
+  if (IS_LOCAL) { lockFinal(Date.now(), "auto"); if (PRACTICE) await showFeedback(); return; }
+  const j = await serverSave("final", 5);
+  if (j && j.serverMs) lockFinal(j.serverMs, "auto");
+  else if (!state.finalDone) $("receipt").innerHTML = "<b>자동 제출 실패.</b> 손을 들고 위의 <b>답안 파일 저장</b>을 누르시오.";
+}
+
+/* ---------- 부정행위 대비 ----------
+   - 문제가 열리면 전체 화면으로 시작. 다른 탭 · 창으로 나가거나 전체 화면을 끄면 가림막이 문제를 덮음
+   - 나갈 때마다 [나간 시각(ms), 머문 시간(ms)]을 answers.__leaves 에, 횟수를 tabLeaves 에 기록
+   - 이 페이지 안에서 복사한 내용(답 칸 · 내가 실행한 결과 표)만 붙여 넣기 가능 (바깥 붙여 넣기 시도는 answers.__paste 에 [시각, 글자 수])
+   - 문제 글 선택 · 복사, 우클릭, 개발자 도구 · 소스 보기 · 인쇄 · 저장 단축키를 막음 (막은 횟수 answers.__keys)
+   - 미리보기 빌드(CONFIG.preview)에서만 전체 화면 · 가림막을 쓰지 않음. 실제 시험 빌드에는 영향 없음 */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsEnabled = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const guardActive = () => !!state.exam && !state.ended && !state.finalDone && !PREVIEW;
+function initGuard() {
+  if (PREVIEW) { hideGuard(); return; }
+  state.fsRequired = fsEnabled();
+  state.guardOn = !state.fsRequired;                     // 전체 화면을 쓸 수 없는 브라우저면 탭 · 창 이탈만 봄
+  ["visibilitychange", "fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, checkAway));
+  window.addEventListener("blur", checkAway); window.addEventListener("focus", checkAway);
+  $("g-btn").onclick = enterFs;
+  checkAway();
+}
+async function enterFs() {
+  const d = document.documentElement;
+  let p = null;
+  try { p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: "hide" }) : (d.webkitRequestFullscreen && d.webkitRequestFullscreen()); } catch (e) {}
+  await Promise.race([Promise.resolve(p).catch(() => {}), sleep(3000)]);
+  if (!fsEl()) {                                         // 브라우저가 거절하거나 응답이 없으면 전체 화면 없이 진행하고 기록
+    state.fsRequired = false; setAnswer("__fsFail", Math.round(now()));
+    toast("전체 화면을 켤 수 없음. 탭 · 창 이탈만 기록됨");
+  }
+  state.guardOn = true;
+  setTimeout(checkAway, 150);
+}
+function isAway() { return document.hidden || !document.hasFocus() || (state.fsRequired && !fsEl()); }
+function checkAway() {
+  if (!guardActive()) { hideGuard(); return; }
+  if (!state.guardOn) { showGuard("start"); return; }
+  const away = isAway();
+  if (away && !state.awayAt) { state.awayAt = now(); state.tabLeaves++; state.dirty = true; saveLocal(); }
+  if (!away && state.awayAt) {
+    const L = (state.answers.__leaves || []).concat([[Math.round(state.awayAt), Math.round(now() - state.awayAt)]]);
+    state.awayAt = 0; setAnswer("__leaves", L);
+  }
+  if (away) showGuard(state.fsRequired && !fsEl() ? "fs" : "focus"); else hideGuard();
+}
+function showGuard(kind) {
+  const T = {
+    start: ["문제가 열림",
+            "시험은 <b>전체 화면</b>으로 봄. 아래 단추를 누르면 시작.<br>시험 중 다른 탭 · 창으로 나가거나 전체 화면을 끄면 문제가 가려지고 나간 시각과 시간이 기록됨",
+            "전체 화면으로 시작"],
+    fs: ["전체 화면이 꺼짐", "문제를 가렸음. 나간 시각과 시간이 기록되고 있음.<br>아래 단추를 눌러 전체 화면으로 돌아올 것", "전체 화면으로 돌아가기"],
+    focus: ["시험 화면 밖으로 나갔음", "문제를 가렸음. 나간 시각과 시간이 기록되고 있음.<br>이 화면을 한 번 클릭하면 돌아옴", ""]
+  }[kind];
+  $("g-title").innerHTML = T[0]; $("g-msg").innerHTML = T[1];
+  $("g-btn").textContent = T[2]; $("g-btn").classList.toggle("hidden", !T[2]);
+  $("guard").classList.remove("hidden");
+}
+function hideGuard() { $("guard").classList.add("hidden"); }
+const clipNorm = t => String(t || "").replace(/\r/g, "");
+const isField = el => !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && /^(text|password)$/.test(el.type)));
+function onCopyCut(e) {
+  if (!state.exam) return;
+  const el = document.activeElement;
+  if (isField(el) && el.selectionEnd > el.selectionStart) {      // 답 칸에서 복사한 것은 기억해 두고 붙여 넣기를 허용
+    state.clip.push(clipNorm(el.value.slice(el.selectionStart, el.selectionEnd)));
+    if (state.clip.length > 30) state.clip.shift();
+    return;
+  }
+  const sel = window.getSelection(), node = sel && sel.anchorNode;
+  const host = node && (node.nodeType === 1 ? node : node.parentElement);
+  if (host && host.closest && host.closest(".result") && sel.toString()) {   // 내가 실행한 결과 표도 복사 가능
+    state.clip.push(clipNorm(sel.toString()));
+    if (state.clip.length > 30) state.clip.shift();
+    return;
+  }
+  e.preventDefault(); toast("문제 글은 복사할 수 없음");
+}
+document.addEventListener("copy", onCopyCut, true);
+document.addEventListener("cut", onCopyCut, true);
+document.addEventListener("paste", e => {
+  if (!state.exam) return;
+  const t = clipNorm(e.clipboardData ? e.clipboardData.getData("text/plain") : "");
+  if (t && state.clip.includes(t)) return;
+  e.preventDefault();
+  if (!state.ended && !state.finalDone) setAnswer("__paste", (state.answers.__paste || []).concat([[Math.round(now()), t.length]]));
+  toast("이 페이지 밖에서 복사한 내용은 붙여 넣을 수 없음 (기록됨)");
+}, true);
+document.addEventListener("drop", e => { if (state.exam) { e.preventDefault(); toast("끌어다 놓기는 쓸 수 없음"); } }, true);
+document.addEventListener("dragstart", e => { if (state.exam && !isField(e.target)) e.preventDefault(); }, true);
+document.addEventListener("selectstart", e => {
+  if (!state.exam) return;
+  const n = e.target && e.target.nodeType === 3 ? e.target.parentElement : e.target;
+  if (!(n && n.closest && n.closest("textarea, input, .result"))) e.preventDefault();
+}, true);
+document.addEventListener("contextmenu", e => e.preventDefault(), true);
+window.addEventListener("keydown", e => {
+  const c = e.code || "", mod = e.ctrlKey || e.metaKey;
+  const bad = e.key === "F12" || c === "F12" ||
+    (mod && e.shiftKey && ["KeyI", "KeyJ", "KeyC"].includes(c)) ||
+    (e.metaKey && e.altKey && ["KeyI", "KeyJ", "KeyC", "KeyU"].includes(c)) || (mod && e.shiftKey && c === "KeyK") ||
+    (mod && !e.shiftKey && ["KeyU", "KeyP", "KeyS"].includes(c));
+  if (!bad) return;
+  e.preventDefault(); e.stopPropagation();
+  if (state.exam && !state.ended && !state.finalDone) setAnswer("__keys", (state.answers.__keys || 0) + 1);
+  toast(c === "KeyS" ? "답안은 자동으로 저장되고 있음" : "시험 중에는 쓸 수 없는 단축키");
+}, true);
+let toastT = 0;
+function toast(t) { $("toast").textContent = t; $("toast").classList.remove("hidden"); clearTimeout(toastT); toastT = setTimeout(() => $("toast").classList.add("hidden"), 2800); }
+function ask(html, okText = "확인", cancelText = "취소") {   // 브라우저 기본 확인 창 대신 (전체 화면이 풀리지 않게)
+  return new Promise(res => {
+    $("modal-body").innerHTML = html; $("modal-ok").textContent = okText; $("modal-cancel").textContent = cancelText;
+    $("modal").classList.remove("hidden"); $("modal-cancel").focus();
+    const done = v => { $("modal").classList.add("hidden"); $("modal-ok").onclick = $("modal-cancel").onclick = null; res(v); };
+    $("modal-ok").onclick = () => done(true); $("modal-cancel").onclick = () => done(false);
+  });
+}
+
+/* ---------- SQL 편집 칸: 줄 번호 · Tab(공백 4칸) · Shift+Tab · Enter 는 윗줄 들여쓰기 유지 · Ctrl+Enter 실행 ---------- */
+const IND = "    ";
+function insertText(el, txt) {
+  let ok = false;
+  try { ok = document.execCommand("insertText", false, txt); } catch (e) {}   // 되돌리기(Ctrl+Z)가 되도록
+  if (!ok) { el.setRangeText(txt, el.selectionStart, el.selectionEnd, "end"); el.dispatchEvent(new Event("input")); }
+}
+function dedent(el) {
+  const s = el.selectionStart, ls = el.value.lastIndexOf("\n", s - 1) + 1;
+  const m = el.value.slice(ls, ls + IND.length).match(/^ +/); if (!m) return;
+  el.setSelectionRange(ls, ls + m[0].length);
+  let ok = false; try { ok = document.execCommand("delete"); } catch (e) {}
+  if (!ok) { el.setRangeText("", ls, ls + m[0].length, "start"); el.dispatchEvent(new Event("input")); }
+  const p = Math.max(ls, s - m[0].length); el.setSelectionRange(p, p);
+}
+function nextIndent(v, s) {
+  const ls = v.lastIndexOf("\n", s - 1) + 1, line = v.slice(ls, s);
+  return (line.match(/^ */) || [""])[0];
+}
+function editorKey(e, el) {
+  if (e.isComposing || e.keyCode === 229) return;          // 한글 입력 중에는 건드리지 않음
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runFor(el); return; }
+  if (e.key === "Tab") { e.preventDefault(); if (e.shiftKey) dedent(el); else insertText(el, IND); return; }
+  if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+    e.preventDefault(); insertText(el, "\n" + nextIndent(el.value, el.selectionStart));
+  }
+}
+function syncGutter(el) {
+  const g = el.previousElementSibling; if (!g) return;
+  const n = el.value.split("\n").length;
+  if (g._n !== n) { g._n = n; let s = ""; for (let i = 1; i <= n; i++) s += i + (i < n ? "\n" : ""); g.textContent = s; }
+  g.scrollTop = el.scrollTop;
+}
+function runFor(el) { runSQL(el.value, $(el.id + "-msg"), $(el.id + "-out"), document.querySelector(`[data-run="${el.id}"]`)); }
+function setFs(px) {
+  px = Math.max(12, Math.min(24, px)); state.fs = px;
+  document.documentElement.style.setProperty("--code-fs", px + "px"); lsSet(`${PFX}-fs`, String(px));
+}
+
+/* ---------- 화면 그리기 ---------- */
+function choiceHtml(p, c) {
+  return p.pre ? `<pre class="choice" translate="no">${esc(c)}</pre>` : `<span>${esc(c)}</span>`;
+}
+function sqlBlock(id, k, initial, starter) {
+  return `<div class="codewrap"><div class="editor"><div class="gutter" aria-hidden="true">1</div><textarea class="code" id="${id}" data-k="${k}" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" translate="no" placeholder="SELECT ...">${esc(initial)}</textarea></div>
+    <div class="side"><div class="bar"><button type="button" data-run="${id}">실행</button>${starter ? `<button type="button" class="ghost" data-reset="${id}" data-starter="${esc(starter)}">처음으로</button>` : ""}</div>
+    <div class="hint">Ctrl + Enter = 실행 · Tab = 공백 4칸 · Shift + Tab = 내어 쓰기</div>
+    <div class="msg" id="${id}-msg"></div><div class="result" id="${id}-out"></div></div></div>`;
+}
+function renderPart(item, p) {
+  const k = `${item.id}.${p.key}`, v = state.answers[k], did = "f-" + k.replace(/[^\w]/g, "_");
+  const lbl = p.label ? `<div class="lbl">${p.label}</div>` : "";
+  switch (p.type) {
+    case "showcode":
+      return `<div class="part-row">${lbl}<pre class="show" translate="no">${esc(p.code)}</pre></div>`;
+    case "radio": {                                         // 고른 보기의 글과 번호(1부터)를 함께 저장: 브라우저 번역으로 글이 바뀌어도 번호로 채점
+      const no = state.answers[`${k}_no`];
+      return `<div class="part-row radio-list">${lbl}${p.choices.map((c, i) => {
+        const on = no ? no === i + 1 : v === c;
+        return `<label><input type="radio" name="${did}" data-k="${k}" data-i="${i}" value="${esc(c)}" ${on ? "checked" : ""}><span class="no">${i + 1}.</span>${choiceHtml(p, c)}</label>`;
+      }).join("")}</div>`;
+    }
+    case "select":
+      return `<div class="part-row selrow">${p.label ? `<label class="lbl" for="${did}">${p.label}</label>` : ""}<select id="${did}" data-k="${k}"><option value="">(고르시오)</option>` +
+        p.choices.map(c => `<option value="${esc(c)}" ${v === c ? "selected" : ""}>${esc(c)}</option>`).join("") + "</select></div>";
+    case "text":                                            // 숫자 칸: 전각 숫자 · 쉼표 · 공백도 그대로 받음 (채점 때 정리)
+      return `<div class="part-row numrow"><label class="lbl" for="${did}">${p.label || ""}</label><input type="text" class="num" id="${did}" data-k="${k}" value="${esc(v ?? "")}" autocomplete="off" spellcheck="false" inputmode="decimal"></div>`;
+    case "sql":
+      return `<div class="part-row">${lbl}${sqlBlock(did, k, v ?? p.starter ?? "", p.starter ?? "")}</div>`;
+  }
+  return "";
+}
+function dataBox(ex) {
+  const names = String(ex.dataTitle || "").split(" · ").filter(Boolean).map(n => `<code>${esc(n)}</code>`).join(" · ");
+  const open = lsGet(`${PFX}-data`) !== "0";
+  return `<details class="data" id="data-box" ${open ? "open" : ""}><summary>데이터 보기${names ? ` (${names})` : ""}</summary>
+    ${ex.dataCols ? `<div class="intro cols">${ex.dataCols}</div>` : ""}${ex.dataShow ? `<pre class="show data" translate="no">${esc(ex.dataShow)}</pre>` : ""}</details>`;
+}
+function render() {
+  const ex = state.exam, gateOpen = !!state.answers.__gate;
+  $("who").textContent = (IS_LOCAL ? `${LOCAL_NAME} · ` : "") + `${state.sid} ${state.name}`;
+  $("notice").innerHTML = "<b>안내</b><ul>" + (ex.notice || []).map(n => `<li>${n}</li>`).join("") + "</ul>";
+  $("exam").innerHTML = ex.sections.map(s => `
+    <section class="part ${s.gated && !gateOpen ? "hidden" : ""}" id="sec-${esc(s.id)}" ${s.gated ? "data-gated='1'" : ""}>
+      <h2>${esc(s.title)}</h2>${s.intro ? `<div class="intro">${s.intro}</div>` : ""}
+      ${s.showData ? dataBox(ex) : ""}
+      ${s.items.map(it => {
+        const hide = it.gated && !gateOpen;
+        return `<div class="item ${hide ? "hidden" : ""}" data-item="${esc(it.id)}" data-page="${esc(it.id)}" ${it.gated ? "data-gated='1'" : ""} ${it.group ? `data-group="${esc(it.group)}"` : ""}>
+          <h3>${esc(it.id)} ${it.pts ? `<span class="pts">(${it.pts}점)</span>` : ""}</h3>
+          <div class="prompt">${it.prompt}</div>
+          ${it.parts.map(p => renderPart(it, p)).join("")}
+          ${it.parts.some(p => p.type === "text") ? `<div class="hint">숫자만 적음</div>` : ""}
+          ${it.gateOpener ? `<div class="lockbox">${it.gateText ? `<div>${it.gateText}</div>` : ""}<div class="bar"><button type="button" id="gate-btn" ${gateOpen ? "disabled" : ""}>${gateOpen ? "1부 확정됨" : "1부 확정하고 2부 열기"}</button></div></div>` : ""}
+        </div>`; }).join("")}
+    </section>`).join("");
+  document.querySelectorAll("#exam code, #notice code").forEach(c => c.setAttribute("translate", "no"));
+  wire();
+  if (gateOpen) lockGate();
+  queueStrip();
+  if (now() >= state.endMs) endExam();
+}
+function wire() {
+  document.querySelectorAll("#exam [data-k]").forEach(el => {
+    if (el.type === "radio") {
+      el.addEventListener("change", () => { setAnswer(`${el.dataset.k}_no`, Number(el.dataset.i) + 1); setAnswer(el.dataset.k, el.value); });
+      return;
+    }
+    if (el.tagName === "SELECT") { el.addEventListener("change", () => setAnswer(el.dataset.k, el.value)); return; }
+    el.addEventListener("input", () => setAnswer(el.dataset.k, el.value));
+    if (el.classList.contains("code")) {
+      el.addEventListener("keydown", e => editorKey(e, el));
+      el.addEventListener("input", () => syncGutter(el));
+      el.addEventListener("scroll", () => { el.previousElementSibling.scrollTop = el.scrollTop; });
+      syncGutter(el);
+    }
+  });
+  document.querySelectorAll("[data-run]").forEach(b => b.onclick = () => runFor($(b.dataset.run)));
+  document.querySelectorAll("[data-reset]").forEach(b => b.onclick = async () => {
+    if (!(await ask("처음 쿼리로 되돌릴까요? 지금 쿼리는 지워짐", "되돌리기", "취소"))) return;
+    const el = $(b.dataset.reset); if (!el || el.disabled) return;
+    el.value = b.dataset.starter; setAnswer(el.dataset.k, el.value); syncGutter(el);
+    $(el.id + "-out").innerHTML = ""; $(el.id + "-msg").textContent = ""; $(el.id + "-msg").className = "msg";
+  });
+  const db = $("data-box");
+  if (db) db.addEventListener("toggle", () => lsSet(`${PFX}-data`, db.open ? "1" : "0"));
+  const gb = $("gate-btn");
+  if (gb) gb.onclick = async () => {
+    const blanks = state.items.filter(i => i.group === "P1" && itemStatus(i) !== "done").map(i => i.id);
+    const warn = blanks.length ? `아직 고르지 않은 문항 ${blanks.length}개: ${esc(blanks.join(", "))}<br><br>` : "";
+    if (!(await ask(warn + "<b>1부를 확정하면 1부 답은 더 고칠 수 없고</b>, 2부(SQL 실행)가 열림. 확정할까요?", "1부 확정", "취소"))) return;
+    if (state.finalDone || state.ended) return;
+    setAnswer("__gateAt", Math.round(now())); setAnswer("__gate", true); lockGate();
+    if (state.view === "single") { const first = state.items.find(i => i.gated); if (first) showPage(first.id); }
+    else { const sec = document.querySelector("section.part[data-gated]"); if (sec) sec.scrollIntoView({ block: "start" }); }
+  };
+  $("btn-download").onclick = downloadAnswers;
+  $("btn-final").onclick = finalSubmit;
+}
+function lockGate() {
+  document.querySelectorAll("[data-group='P1'] input, [data-group='P1'] select, [data-group='P1'] textarea").forEach(el => el.disabled = true);
+  const gb = $("gate-btn"); if (gb) { gb.disabled = true; gb.textContent = "1부 확정됨"; }
+  document.querySelectorAll("[data-gated]").forEach(d => d.classList.remove("hidden"));
+  document.querySelectorAll("#exam textarea.code").forEach(syncGutter);
+  queueStrip();
+}
+
+/* ---------- 보기 방식 (전체 보기 · 한 문제씩) · 문항 번호 줄 ---------- */
+// 답함(done) · 일부(part) · 안 함("").
+// 답 칸(radio · select · text)이 있는 문항: 답 칸이 모두 차야 답함, 하나라도 찼거나 쿼리만 바꿨으면 일부.
+// 쿼리 칸만 있는 문항: 처음 쿼리에서 바뀌었고 빈칸 ____ 이 남지 않았으면 답함.
+function itemStatus(it) {
+  if (it.gateOpener) return state.answers.__gate ? "done" : "";
+  const val = p => state.answers[`${it.id}.${p.key}`];
+  const filled = p => { const v = val(p); return v !== undefined && v !== null && String(v).trim() !== ""; };
+  const sqls = it.parts.filter(p => p.type === "sql");
+  const changed = p => { const v = val(p); return v !== undefined && String(v).trim() !== String(p.starter || "").trim(); };
+  const anyChanged = sqls.some(changed);
+  const ans = it.parts.filter(p => p.type === "radio" || p.type === "select" || p.type === "text");
+  if (ans.length) {
+    const n = ans.filter(filled).length;
+    return n === ans.length ? "done" : (n || anyChanged) ? "part" : "";
+  }
+  if (sqls.length) return !anyChanged ? "" : sqls.every(p => changed(p) && !/_{3,}/.test(String(val(p)))) ? "done" : "part";
+  return "";
+}
+const pageOpen = id => { const it = state.items.find(i => i.id === id); return !it || !it.gated || !!state.answers.__gate || (PRACTICE && state.finalDone); };
+const pageList = () => ["__notice", ...state.items.map(i => i.id), "__submit"].filter(pageOpen);
+const pageLabel = id => id === "__notice" ? "안내" : id === "__submit" ? "제출" : id;
+let stripQ = 0;
+function queueStrip() { if (!stripQ) stripQ = requestAnimationFrame(() => { stripQ = 0; drawStrip(); }); }
+function drawStrip() {
+  if (!state.exam) return;
+  let html = `<button type="button" class="chip ${state.cur === "__notice" ? "cur" : ""}" data-go="__notice">${pageLabel("__notice")}</button>`, sec = "";
+  for (const it of state.items) {
+    if (it.sec !== sec) { html += `<span class="sep"></span>`; sec = it.sec; }
+    const open = pageOpen(it.id);
+    html += `<button type="button" class="chip ${itemStatus(it)} ${state.cur === it.id ? "cur" : ""} ${open ? "" : "lock"}" data-go="${esc(it.id)}" ${open ? "" : "disabled"} title="${esc(it.secTitle)}${open ? "" : " · 1부 확정 뒤 열림"}">${esc(it.id)}</button>`;
+  }
+  html += `<span class="sep"></span><button type="button" class="chip ${state.cur === "__submit" ? "cur" : ""} ${state.finalDone ? "done" : ""}" data-go="__submit">${pageLabel("__submit")}</button>`;
+  html += `<span class="legend"><i class="d"></i>답함<i class="p"></i>일부<i></i>안 함</span>`;
+  $("strip").innerHTML = html;
+  $("strip").querySelectorAll("[data-go]").forEach(b => b.onclick = () => showPage(b.dataset.go, true));
+  const L = pageList(), i = L.indexOf(state.cur);
+  $("pg-prev").disabled = i <= 0; $("pg-next").disabled = i < 0 || i >= L.length - 1;
+  $("pg-pos").textContent = `${pageLabel(state.cur)} (${i + 1} / ${L.length})`;
+}
+function showPage(id, scroll) {
+  if (!pageOpen(id) || !pageList().includes(id)) id = "__notice";
+  state.cur = id; lsSet(`${PFX}-cur`, id);
+  document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("cur", el.dataset.page === id));
+  document.querySelectorAll("#exam section.part").forEach(s => s.classList.toggle("cur", !!s.querySelector(`[data-page="${CSS.escape(id)}"]`)));
+  const el = document.querySelector(`[data-page="${CSS.escape(id)}"]`);
+  if (state.view === "single") { window.scrollTo(0, 0); document.querySelectorAll(".cur textarea.code").forEach(syncGutter); }
+  else if (scroll && el) el.scrollIntoView({ block: "start" });
+  queueStrip();
+}
+function step(d) { const L = pageList(), i = L.indexOf(state.cur); if (L[i + d]) showPage(L[i + d]); }
+function setView(v) {
+  state.view = v === "single" ? "single" : "all"; lsSet(`${PFX}-view`, state.view);
+  document.body.classList.toggle("single", state.view === "single");
+  $("v-all").classList.toggle("on", state.view === "all"); $("v-single").classList.toggle("on", state.view === "single");
+  showPage(state.cur, true);
+}
+function initView() {
+  $("v-all").onclick = () => setView("all"); $("v-single").onclick = () => setView("single");
+  $("pg-prev").onclick = () => step(-1); $("pg-next").onclick = () => step(1);
+  $("fs-dn").onclick = () => setFs((state.fs || 14) - 1); $("fs-up").onclick = () => setFs((state.fs || 14) + 1);
+  setFs(Number(lsGet(`${PFX}-fs`)) || 14);
+  state.cur = lsGet(`${PFX}-cur`) || "__notice";
+  setView(lsGet(`${PFX}-view`) || "all");
+}
+
+/* ---------- 체험판만: 제출 뒤 문항마다 맞음 · 다름만 표시 (정답 · 풀이는 보여 주지 않음) ----------
+   문항 파일의 part 에 answer 가 있을 때만 씀. 미리보기 빌드는 정답을 넣지 않으므로 채점하지 않음 */
+function numOf(s) {                                      // 숫자 칸 정리: 전각 → 반각, 쉼표 · 공백 제거, 첫 숫자 하나
+  const t = String(s ?? "").normalize("NFKC").replace(/−/g, "-").replace(/[,\s]/g, "");
+  const m = t.match(/-?(?:\d+(?:\.\d*)?|\.\d+)/);
+  return m ? Number(m[0]) : NaN;
+}
+async function showFeedback() {
+  document.querySelectorAll(".feedback").forEach(d => d.remove());
+  document.querySelectorAll("[data-gated]").forEach(d => d.classList.remove("hidden"));
+  queueStrip();
+  let got = 0, total = 0;
+  for (const it of state.items) {
+    const lines = [];
+    for (const p of it.parts) {
+      const k = `${it.id}.${p.key}`, v = state.answers[k];
+      const mark = ok => { total++; if (ok) got++; return ok ? "<span class='fb-ok'>맞음</span>" : "<span class='fb-no'>다름</span>"; };
+      if ((p.type === "radio" || p.type === "select") && p.answer !== undefined) {
+        const no = state.answers[`${k}_no`];
+        lines.push(`${mark(v === p.answer || (!!no && p.choices[no - 1] === p.answer))} 고른 보기 ${p.label ? `(${p.label})` : ""}`);
+      } else if (p.type === "text" && p.answer !== undefined) {
+        lines.push(`${mark(Math.abs(numOf(v) - numOf(p.answer)) <= 0.1 + 1e-9)} ${p.label || ""}`);
+      }
+    }
+    if (!lines.length) continue;
+    const box = document.querySelector(`[data-item="${CSS.escape(it.id)}"]`);
+    if (box) box.insertAdjacentHTML("beforeend", `<div class="feedback">${lines.map(l => `<div>${l}</div>`).join("")}</div>`);
+  }
+  $("receipt").insertAdjacentHTML("afterbegin", `<div>체험판: <b>${got} / ${total}</b> 맞음. 문항마다 맞음 · 다름만 표시함. 실제 시험에서는 제출해도 아무것도 표시되지 않음</div>`);
+}
+
+initLogin();
+</script>
+</body>
+</html>
