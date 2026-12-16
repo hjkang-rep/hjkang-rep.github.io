@@ -33,7 +33,7 @@ h1 small{font-size:2.2vh;color:var(--mute);font-weight:600;margin-left:1vw}
 .tile .id{font-size:var(--idf,5vh);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
 .tile .id small{font-size:2.2vh;color:var(--mute);font-weight:600;letter-spacing:0}
 .tile .st{font-size:var(--stf,2.2vh);font-weight:700;white-space:nowrap}.tile .st small{font-weight:600}
-.tile.final{border-color:var(--ok);background:#eef7f1}.tile.final .st{color:var(--ok)}
+.tile.final{border-color:var(--ok);background:#eef7f1}.tile.fresh{animation:fresh 4s ease-out}@keyframes fresh{from{background:#8fd3a5;transform:scale(1.06)}to{background:#eef7f1;transform:scale(1)}}.tile.final .st{color:var(--ok)}
 .tile.draft .st{color:#34506b}
 .tile.none{background:var(--box)}.tile.none .id,.tile.none .st{color:#9aa0a6}
 footer{display:flex;justify-content:space-between;font-size:1.7vh;color:var(--mute)}
@@ -65,7 +65,7 @@ footer{display:flex;justify-content:space-between;font-size:1.7vh;color:var(--mu
 <footer><span id="note">학번은 끝자리만 표시 · 자기 칸이 "최종 제출"인지 확인할 것</span><span id="status">연결 중</span></footer>
 </div>
 <script>
-let S = null, offset = 0;
+let S = null, offset = 0, prevFinal = null;
 const pad = n => String(n).padStart(2, "0");
 // 서버 시각을 한국 시간(UTC+9)으로 표시 (이 PC의 시간대와 무관)
 const kst = ms => new Date(ms + 9 * 3600e3);
@@ -86,6 +86,9 @@ async function pull() {
     S = { ok: true, countOnly: COUNT_ONLY, startMs: d.startMs, endMs: d.endMs, fetchedMs: Date.now(),
           students: COUNT_ONLY ? [] : d.students, nTotal: d.students.length,
           nFinal: d.students.filter(x => x.st === "final").length };
+    const fin = new Set(d.students.filter(x => x.st === "final").map(x => x.tag));
+    S.fresh = prevFinal ? new Set([...fin].filter(t => !prevFinal.has(t))) : new Set();
+    prevFinal = fin;
   } catch (e) {
     if (!S) S = { countOnly: COUNT_ONLY, startMs: Date.parse(START_ISO), endMs: Date.parse(END_ISO), students: [], nTotal: 0, nFinal: 0 };
     S.ok = false; S.msg = "서버 확인 실패, 다시 시도 중";
@@ -104,7 +107,7 @@ function render() {
   if (n) document.getElementById("note").textContent = "학번은 끝 " + String((S.students[0].tag || "").length) + "자리만 표시 · 자기 칸이 \"최종 제출\"인지 확인할 것";
   g.innerHTML = (S.students || []).map(x => {
     const lab = x.st === "final" ? "최종 제출 " + (x.t || "") : x.st === "draft" ? "작성 중" + (x.t ? " <small>· " + x.t + " 저장</small>" : "") : "저장 없음";
-    return '<div class="tile ' + x.st + '"><div class="id"><small>…</small>' + x.tag + '</div><div class="st">' + lab + "</div></div>";
+    return '<div class="tile ' + x.st + (S.fresh && S.fresh.has(x.tag) ? " fresh" : "") + '"><div class="id"><small>…</small>' + x.tag + '</div><div class="st">' + lab + "</div></div>";
   }).join("");
   status();
   document.getElementById("s").textContent = kHM(S.startMs);
@@ -114,7 +117,7 @@ function render() {
 function status() {
   const st = document.getElementById("status");
   const ago = S.fetchedMs ? Math.round((Date.now() - S.fetchedMs) / 1000) : null;
-  st.textContent = S.ok ? "제출 현황 " + (ago == null ? "" : ago + "초 전") + " 확인 · 20초마다 새로 읽음" : S.msg;
+  st.textContent = S.ok ? "제출 현황 " + (ago == null ? "" : ago + "초 전") + " 확인 · " + (fast() ? "마지막 10분: 3초마다 새로 읽음" : "20초마다 새로 읽음") : S.msg;
   st.className = S.ok ? "" : "bad";
 }
 function tick() {
@@ -145,5 +148,13 @@ function tick() {
     }
   }
 }
-pull(); setInterval(pull, 20000); setInterval(tick, 250); tick();
+const FAST_MS = 3000, SLOW_MS = 20000;
+function fast() { if (!S) return false; const now = Date.now() + offset; return now >= S.endMs - 600e3 && now <= S.endMs + 300e3; }
+let busy = false, lastPull = 0;
+function loop() {
+  if (busy || Date.now() - lastPull < (fast() ? FAST_MS : SLOW_MS)) return;
+  busy = true; lastPull = Date.now();
+  pull().finally(() => { busy = false; });
+}
+loop(); setInterval(loop, 500); setInterval(tick, 250); tick();
 </script></body></html>
